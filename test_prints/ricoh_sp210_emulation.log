@@ -2,18 +2,18 @@
 RICOH DDST PROTOCOL EMULATION & STREAM DISSECTION REPORT
 ================================================================================
 File Name:            ricoh_sp210_test_print.prn
-File Size:            66,390 bytes
-SHA-256 Digest:       76a9b916af32fdc6815d5e1f4b848ffbf180ca8538bfd5fb3b109e0eef1ce810
+File Size:            66,373 bytes
+SHA-256 Digest:       1cf83d21a7918b8afaea295b1147a9fafc27119f1acc890e3f03438909fe8551
 Protocol Family:      Ricoh DDST v1 (Bi-level JBIG Stream Framing)
 Emulation Engine:     Universal DDST Virtual ASIC v0.1.0
-Dissection Timestamp: 2026-11-19 20:46:09
+Dissection Timestamp: 2026-11-26 19:42:36
 --------------------------------------------------------------------------------
 
 [STAGE 1] STATE MACHINE EMULATION & PROTOCOL SEQUENCING
 --------------------------------------------------------------------------------
   [0x00000000] [STATE: INIT]        UEL Prefix Detected: <ESC>%-12345X (VALID)
   [0x00000000] [STATE: ESC_SEQ]     %-12345X@PJL
-  [0x0000000F] [STATE: PJL_CONFIG]  TIMESTAMP       = 2026/11/19 20:46:09
+  [0x0000000F] [STATE: PJL_CONFIG]  TIMESTAMP       = 2026/11/26 19:42:36
   [0x00000037] [STATE: PJL_CONFIG]  FILENAME        = printjob
   [0x00000053] [STATE: PJL_CONFIG]  COMPRESS        = JBIG
   [0x0000006B] [STATE: PJL_CONFIG]  USERNAME        = lp
@@ -28,16 +28,16 @@ Dissection Timestamp: 2026-11-19 20:46:09
   [0x0000013B] [STATE: PJL_CONFIG]  PAPERWIDTH      = 4792
   [0x00000155] [STATE: PJL_CONFIG]  PAPERLENGTH     = 6850
   [0x00000170] [STATE: PJL_CONFIG]  RESOLUTION      = 600
-  [0x00000189] [STATE: PJL_CONFIG]  IMAGELEN        = 65899
-  [0x000001A2] [STATE: JBIG_STREAM] Payload Length: 65,899 bytes (offset 0x000001A2..0x0001030D)
-  [0x0001030D] [STATE: PJL_CONFIG]  DOTCOUNT        = 2652052
-  [0x00010328] [STATE: PJL_CONFIG]  PAGESTATUS      = END
-  [0x00010341] [STATE: JOB_END]     @PJL EOJ (End of Job Marker)
-  [0x0001034B] [STATE: ESC_SEQ]     %-12345X
+  [0x00000189] [STATE: PJL_CONFIG]  IMAGELEN        = 65882
+  [0x000001A2] [STATE: JBIG_STREAM] Payload Length: 65,882 bytes (offset 0x000001A2..0x000102FC)
+  [0x000102FC] [STATE: PJL_CONFIG]  DOTCOUNT        = 2650546
+  [0x00010317] [STATE: PJL_CONFIG]  PAGESTATUS      = END
+  [0x00010330] [STATE: JOB_END]     @PJL EOJ (End of Job Marker)
+  [0x0001033A] [STATE: ESC_SEQ]     %-12345X
 
 [STAGE 2] PJL PARAMETER TABLE & JOB SPECIFICATION
 --------------------------------------------------------------------------------
-  TIMESTAMP           : 2026/11/19 20:46:09
+  TIMESTAMP           : 2026/11/26 19:42:36
   FILENAME            : printjob
   COMPRESS            : JBIG
   USERNAME            : lp
@@ -52,13 +52,13 @@ Dissection Timestamp: 2026-11-19 20:46:09
   PAPERWIDTH          : 4792
   PAPERLENGTH         : 6850
   RESOLUTION          : 600
-  IMAGELEN            : 65899
-  DOTCOUNT            : 2652052
+  IMAGELEN            : 65882
+  DOTCOUNT            : 2650546
 
 [STAGE 3] JBIG BIE (BI-LEVEL IMAGE ENTITY) PAYLOAD ANALYSIS
 --------------------------------------------------------------------------------
   Payload Offset:     0x000001A2
-  Payload Size:       65,899 bytes
+  Payload Size:       65,882 bytes
   BIH Raw Hex:        00000100000012b800001ac20000008000000348
   Resolution (XD x YD): 4792 x 6850 pixels
   Bit Planes (P):     1 plane (1-bit monochrome)
@@ -69,8 +69,8 @@ Dissection Timestamp: 2026-11-19 20:46:09
   Options Flags:      0x48 (TPOS=False)
   Physical Page Size: 202.9 mm x 290.0 mm (7.99" x 11.42")
   Total Page Pixels:  32,825,200 dots
-  Reported Dot Count: 2,652,052 dots
-  Estimated Coverage: 8.079% toner coverage
+  Reported Dot Count: 2,650,546 dots
+  Estimated Coverage: 8.075% toner coverage
 
 [STAGE 4] PROTOCOL CONFORMANCE & ASIC VERIFICATION CHECKS
 --------------------------------------------------------------------------------

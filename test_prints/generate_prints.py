@@ -85,6 +85,14 @@ MODELS = [
         "features": "Automatic duplex engine, multi-tray source routing (Tray 1, 2, Bypass)",
     },
     {
+        "id": "ricoh_sp210su_gdi",
+        "name": "Ricoh SP 210SU MFP (Binary GDI)",
+        "ppd": "ppd/ricoh-sp210su.ppd",
+        "filter": "rastertoricohgdi",
+        "protocol": "Binary GDI (GDIJ/GDIP/GDIB)",
+        "features": "Binary packet framing, 256-line JBIG stripes, 32-byte payload alignment, 22 ppm",
+    },
+    {
         "id": "ricoh_sp200_legacy",
         "name": "Ricoh Aficio SP 200 (Legacy JBIG Filter)",
         "ppd": "ppd/ricoh-sp200.ppd",
@@ -151,48 +159,20 @@ The quick brown fox jumps over the lazy dog. (Sharp 600 DPI edge definition)
 ================================================================================
 """
 
-def generate_sample_raster_synthetic(ras_path: str, is_lhpl: bool = False):
-    """Fallback synthetic CUPS raster generator when cupsfilter is unavailable."""
-    w = 5120 if is_lhpl else 4792
-    h = 6978 if is_lhpl else 6850
-    stride = (w + 7) // 8
+def get_raster_generator_bin() -> str:
+    """Ensure tests/generate_test_raster helper is compiled and return its path."""
+    gen_ras_bin = os.path.join(PROJECT_DIR, "tests", "generate_test_raster")
+    if not os.path.exists(gen_ras_bin):
+        src = os.path.join(PROJECT_DIR, "tests", "generate_test_raster.c")
+        cmd = ["cc", "-O2", src, "-lcups", "-o", gen_ras_bin]
+        subprocess.run(cmd, check=True)
+    return gen_ras_bin
 
-    with open(ras_path, "wb") as f:
-        # CUPS raster v2 sync magic
-        f.write(b"RaS2")
-        
-        # 1792-byte cups_page_header2_t
-        hdr = bytearray(1792)
-        # MediaClass, MediaColor, MediaType, etc.
-        # HWResolution[0], HWResolution[1] at offset 384, 388
-        struct.pack_into("<II", hdr, 384, 600, 600)
-        # PageSize[0], PageSize[1] at offset 400, 404
-        struct.pack_into("<II", hdr, 400, 595, 842)
-        # cupsWidth, cupsHeight at offset 416, 420
-        struct.pack_into("<II", hdr, 416, w, h)
-        # cupsBitsPerColor at 428, cupsBitsPerPixel at 432
-        struct.pack_into("<II", hdr, 428, 1, 1)
-        # cupsBytesPerLine at 436
-        struct.pack_into("<I", hdr, 436, stride)
-        # cupsColorSpace at 440 (3 = Black / K)
-        struct.pack_into("<I", hdr, 440, 3)
-        # cupsNumColors at 444
-        struct.pack_into("<I", hdr, 444, 1)
-        
-        f.write(hdr)
-        
-        # Write scanlines: create a clean test pattern
-        line_blank = bytes(stride)
-        line_grid = bytes([0xAA, 0x55] * (stride // 2)) + (bytes([0xAA]) if stride % 2 else b"")
-        line_solid = bytes([0xFF] * stride)
-
-        for y in range(h):
-            if 200 <= y < 220 or 6000 <= y < 6020:
-                f.write(line_solid)
-            elif (y % 100) < 10 and 500 <= y <= 5500:
-                f.write(line_grid)
-            else:
-                f.write(line_blank)
+def generate_sample_raster(ras_path: str, is_lhpl: bool = False, is_gdi: bool = False):
+    """Generate a clean, conforming CUPS raster test stream using native CUPS API."""
+    gen_ras_bin = get_raster_generator_bin()
+    target_type = "large" if is_lhpl else ("mono" if is_gdi else "mono")
+    subprocess.run([gen_ras_bin, ras_path, target_type], check=True)
 
 def run():
     print("=" * 80)
@@ -200,7 +180,7 @@ def run():
     print("=" * 80)
     
     # Check binaries exist
-    for filt in ["rastertoricohddst", "rastertoricohlhpl", "rastertoricohjbig"]:
+    for filt in ["rastertoricohddst", "rastertoricohlhpl", "rastertoricohjbig", "rastertoricohgdi"]:
         fpath = os.path.join(PROJECT_DIR, filt)
         if not os.path.exists(fpath):
             print(f"Building filter '{filt}' via make...")
@@ -232,17 +212,18 @@ def run():
         try:
             # 2. Render to CUPS raster
             raster_generated = False
-            if has_cupsfilter and os.path.exists(ppd_path):
+            if has_cupsfilter and os.path.exists(ppd_path) and "gdi" not in m["filter"]:
                 cmd_cf = ["cupsfilter", "-p", ppd_path, "-m", "application/vnd.cups-raster", tf_path]
                 with open(ras_path, "wb") as rf:
                     res = subprocess.run(cmd_cf, stdout=rf, stderr=subprocess.DEVNULL)
                 if res.returncode == 0 and os.path.getsize(ras_path) > 10000:
                     raster_generated = True
 
-            if not raster_generated:
-                print("  [*] Note: Using synthetic CUPS raster generator...")
+            if not raster_generated or "gdi" in m["filter"]:
+                print("  [*] Note: Using native CUPS raster generator...")
                 is_lhpl = ("lhpl" in m["filter"])
-                generate_sample_raster_synthetic(ras_path, is_lhpl=is_lhpl)
+                is_gdi = ("gdi" in m["filter"])
+                generate_sample_raster(ras_path, is_lhpl=is_lhpl, is_gdi=is_gdi)
 
             # 3. Filter through native driver filter
             # argv: filter job user title copies options [file]
