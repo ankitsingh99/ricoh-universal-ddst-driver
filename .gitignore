@@ -2,6 +2,14 @@
 rastertoricohddst
 rastertoricohjbig
 rastertoricohlhpl
+rastertoricohgdi
+ricoh-scan
+*.a
+tests/generate_test_raster
+tests/make_raster_fixture
+tests/test_unit_gdi
+tests/test_unit_gdi_jbig
+tests/scanner/runner_*
 /*_cov
 *.dSYM/
 *.o
