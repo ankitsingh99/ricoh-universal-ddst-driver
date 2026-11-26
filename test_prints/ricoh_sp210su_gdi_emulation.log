@@ -1,0 +1,38 @@
+================================================================================
+RICOH BINARY GDI PROTOCOL EMULATION & STREAM DISSECTION REPORT
+================================================================================
+Source File:     ricoh_sp210su_gdi_test_print.prn
+File Size:       472 bytes
+SHA-256 Digest:  61090cb16ecf69e85483e9d9dce1b77fd50187c96a2cc230cc079bb21af97aa6
+Dissect Date:    2026-11-26 19:42:37
+Protocol Engine: Ricoh Binary GDI (SP 210 / SP 210SU Series)
+--------------------------------------------------------------------------------
+[STAGE 1] GDI JOB HEADER (GDIJ)
+  Magic Signature:  GDIJ (0x4744494A)
+  Header Size:      120 bytes
+  Copies:           1
+  Toner Save:       Disabled
+  Collation:        Disabled
+  Document Title:   'Ricoh SP 210SU MFP (Binary GDI) Test'
+
+[STAGE 2] GDI SETUP PACKET (GJET)
+  Magic Signature:  GJET (0x474A4554)
+  Setup Size:       168 bytes
+
+[STAGE 3] PAGE 1 HEADER (GDIP)
+  Paper Format:     A4 (209.9 mm x 297.0 mm)
+  Raster Dimension: 128 x 64 pixels (600 DPI)
+  Media / Tray:     Media Code 0 | Tray Code 2
+  Band Slices:      1 bands (256 lines/band)
+
+[STAGE 4] PROTOCOL CONFORMANCE & ASIC VERIFICATION CHECKS
+--------------------------------------------------------------------------------
+  [PASS]   Job Header Packet 'GDIJ' Present
+  [PASS]   Setup Packet 'GJET' Present
+  [PASS]   At Least 1 Page 'GDIP' Dissected
+  [PASS]   Band Packets 'GDIB' Decoded
+  [PASS]   Job End Trailer 'JIDG' Present
+
+================================================================================
+FINAL EMULATION VERDICT: PASSED - 100% PROTOCOL COMPLIANT (READY FOR SP 210/SP 210SU HARDWARE)
+================================================================================

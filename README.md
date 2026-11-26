@@ -34,6 +34,7 @@ Consumer and SMB Ricoh laser printers lack official Linux and BSD/macOS drivers 
 | **Ricoh SP 150 Series** | SP 150, SP 150w, SP 150SU, SP 150SUw | **LHPL** | `rastertoricohlhpl` | [`ppd/ricoh-sp150.ppd`](ppd/ricoh-sp150.ppd) | 600 DPI | 64-byte framing, T.85 JBIG |
 | **Ricoh SP 200 Series** | SP 200, SP 201N/NW, SP 202, SP 203, SP 204S/SF | **DDST v1** | `rastertoricohddst` | [`ppd/ricoh-sp200.ppd`](ppd/ricoh-sp200.ppd) | 1200x600 DPI | Manual Feed, 22 ppm |
 | **Ricoh SP 210 Series** | SP 210, SP 211, SP 212, SP 213, SP 220 | **DDST v1** | `rastertoricohddst` | [`ppd/ricoh-sp210.ppd`](ppd/ricoh-sp210.ppd) | 1200x600 DPI | Manual Feed, Fast-warmup |
+| **Ricoh SP 210SU MFP** | SP 210SU, SP 212SU, SP 212SF | **Binary GDI / DDST** | `rastertoricohgdi` & `ricoh-scan` | [`ppd/ricoh-sp210su.ppd`](ppd/ricoh-sp210su.ppd) | 600 DPI | Binary GDI Framing + Flatbed Scanner |
 | **Ricoh SP 230 Series** | SP 230DNw, SP 230SFNw | **DDST v1** | `rastertoricohddst` | [`ppd/ricoh-sp230.ppd`](ppd/ricoh-sp230.ppd) | 1200x600 DPI | Hardware Auto Duplex |
 | **Ricoh SP 310 / 325 / 3710** | SP 310DN, SP 311DN/SFN, SP 325, SP 3710 | **DDST v1** | `rastertoricohddst` | [`ppd/ricoh-sp310.ppd`](ppd/ricoh-sp310.ppd) | 1200x600 DPI | Auto Duplex + Multi-Tray |
 | **Lenovo OEM Clones** | Lenovo M100D, L100D | **LHPL** | `rastertoricohlhpl` | [`ppd/ricoh-sp150.ppd`](ppd/ricoh-sp150.ppd) | 600 DPI | Compatible LHPL engine |
@@ -41,50 +42,30 @@ Consumer and SMB Ricoh laser printers lack official Linux and BSD/macOS drivers 
 
 ---
 
-## Dual Protocol Architecture: DDST vs LHPL
+## Tri-Protocol Printing & Multifunction Scanner Architecture
 
 The suite accepts standard CUPS raster (`application/vnd.cups-raster`) and routes it through the appropriate native protocol filter based on the target printer engine:
-
-```
-                     ┌──────────────────────────────────────────────┐
-                     │          Application / Spooler (CUPS)        │
-                     │  (PDF / PostScript / Images / iOS AirPrint)  │
-                     └──────────────────────┬───────────────────────┘
-                                            │
-                                            ▼
-                     ┌──────────────────────────────────────────────┐
-                     │     Universal GDI Input Layer (Raster)       │
-                     │         application/vnd.cups-raster          │
-                     └──────────────┬────────────────┬──────────────┘
-                                    │                │
-            ┌───────────────────────┘                └────────────────────────┐
-            ▼                                                                 ▼
- ┌────────────────────────────────────┐                   ┌──────────────────────────────────────┐
- │    DDST Native Filter              │                   │    LHPL Native Filter                │
- │    (rastertoricohddst)             │                   │    (rastertoricohlhpl)               │
- ├────────────────────────────────────┤                   ├──────────────────────────────────────┤
- │ • Models: SP 100, 111, 200, 210,   │                   │ • Models: SP 150, SP 150w, SP 150SU, │
- │   SP 230, SP 310 series            │                   │   Lenovo M100D, L100D                │
- │ • T.82 JBIG1 Bi-level Compression  │                   │ • T.85 JBIG-KIT Single-Progression   │
- │ • PJL SET IMAGELEN & DOTCOUNT      │                   │ • 64-byte Binary Frames (@sj/@sp/@ep)│
- │ • 64-bit Popcount Intrinsics       │                   │ • 1-byte XOR Checksum Validation     │
- └─────────────────┬──────────────────┘                   └──────────────────┬───────────────────┘
-                   │                                                         │
-                   ▼                                                         ▼
- ┌────────────────────────────────────┐                   ┌──────────────────────────────────────┐
- │ DDST PJL Stream to USB / Socket    │                   │ LHPL PJL Stream to USB / Socket      │
- └────────────────────────────────────┘                   └──────────────────────────────────────┘
-```
 
 1. **Ricoh DDST Protocol (`rastertoricohddst`)**:
    - Used by Ricoh SP 100, SP 111, SP 200, SP 210, SP 230, and SP 310 series.
    - Encapsulates bi-level bitmap data in ITU-T T.82 JBIG1 format.
    - Uses HP-PJL directives with `@PJL SET IMAGELEN` and calculates per-page hardware dot counts via `@PJL SET DOTCOUNT` to trigger page ejection.
 
-2. **Ricoh LHPL Protocol (`rastertoricohlhpl`)**:
+2. **Ricoh Binary GDI Protocol (`rastertoricohgdi`)**:
+   - Used by Ricoh SP 210 / SP 210SU series requiring raw binary packet streams.
+   - Employs binary packet framing (`GDIJ` job header, `GJET` environment setup, `GDIP` page record, `GDIB` 256-line band slices, `JIDG` trailer).
+   - Encodes each band slice with 32-byte payload-aligned ITU-T T.82 JBIG1 compression.
+
+3. **Ricoh LHPL Protocol (`rastertoricohlhpl`)**:
    - Used by Ricoh SP 150 series and compatible Lenovo OEM engines.
    - Employs 64-byte binary packet frames with XOR checksums (`@sj` Start Job, `@sp` Start Page, `@ep` End Page).
    - Encodes data via standard ITU-T T.85 single-progression JBIG compression with $L_0=128$ stripe height, SDRST resets, and 128 blank top-padding scanlines to prevent engine stall.
+
+4. **Multifunction Scanner Subsystem (`ricoh-scan` & `libricohscanner.a`)**:
+   - Reverse-engineered proprietary Ricoh "RtScan" USB scanner protocol over bulk endpoints (`0x02` OUT / `0x81` IN, Vendor `05ca`).
+   - Supports optical flatbed scanning at **300 & 600 DPI** in **Grayscale (8-bit)** and **Color (24-bit RGB)**.
+   - Built-in sensor calibration, reversible scanline decoding, and atomic file commit.
+   - Accessible via command line (`ricoh-scan`), Web Portal (`/scan`), and eSCL/AirScan network bridges.
 
 ---
 

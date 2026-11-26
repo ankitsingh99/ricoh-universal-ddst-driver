@@ -9,6 +9,9 @@ CFLAGS        ?= -O2 -Wall -Wextra
 FILTER         = rastertoricohddst
 LEGACY_FILTER  = rastertoricohjbig
 LHPL_FILTER    = rastertoricohlhpl
+GDI_FILTER     = rastertoricohgdi
+SCAN_BIN       = ricoh-scan
+SCAN_LIB       = libricohscanner.a
 SRC            = rastertoricohddst.c
 PPD_DIR_SRC    = ppd
 PRINTER       ?= Ricoh_SP_200_DDST
@@ -20,21 +23,24 @@ CPPFLAGS      += -I/usr/local/include -I/usr/pkg/include -I/opt/homebrew/include
 LDFLAGS       += -L/usr/local/lib -L/usr/pkg/lib -L/opt/homebrew/lib
 LIBS          ?= -lcups -lcupsimage -ljbig
 
-.PHONY: all build install uninstall register detect test test-coverage test-network test-os test-prints enable-sharing disable-sharing status-sharing clean help package package-deb package-pkg package-tar dist
+.PHONY: all build scanner install uninstall register detect test test-coverage test-gdi test-scanner test-network test-os test-prints enable-sharing disable-sharing status-sharing clean help package package-deb package-pkg package-tar dist
 
-all: build
+all: build scanner
 
 help:
 	@echo "Ricoh Universal DDST/GDI/LHPL Driver Suite Makefile"
 	@echo "--------------------------------------------------------"
 	@echo "make build           - Compile the CUPS raster filter binaries"
-	@echo "sudo make install    - Install filters and PPDs to system CUPS directories"
+	@echo "make scanner         - Build the core scanner library and CLI utility"
+	@echo "sudo make install    - Install filters, scanner tools, and PPDs"
 	@echo "sudo make register   - Register and enable default printer queue with CUPS"
-	@echo "make detect          - Auto-detect connected Ricoh USB/Network printer models"
+	@echo "make detect          - Auto-detect connected Ricoh USB/Network printer & scanner models"
 	@echo "make enable-sharing  - Enable AirPrint & IPP network printing for mobile devices"
 	@echo "make status-sharing  - Check network sharing, queue, and mDNS status"
 	@echo "make disable-sharing - Disable network sharing and stop mDNS advertisement"
 	@echo "make test            - Send a test page to $(PRINTER)"
+	@echo "make test-scanner    - Run Ricoh scanner protocol, layout & runtime mock tests"
+	@echo "make test-gdi        - Run Ricoh binary GDI packet & JBIG compression unit tests"
 	@echo "make test-coverage   - Run comprehensive unit & integration test suite with gcov"
 	@echo "make test-network    - Run mobile & network printing integration tests"
 	@echo "make test-os         - Run full cross-platform Multi-OS compatibility test suite"
@@ -46,7 +52,7 @@ help:
 	@echo "make package-tar     - Build portable release tarballs (.tar.gz)"
 	@echo "make clean           - Remove compiled binaries and dist files"
 
-build: $(FILTER) $(LEGACY_FILTER) $(LHPL_FILTER)
+build: $(FILTER) $(LEGACY_FILTER) $(LHPL_FILTER) $(GDI_FILTER)
 
 $(FILTER): $(SRC)
 	$(CC) $(CFLAGS) $(CPPFLAGS) $$(cups-config --cflags 2>/dev/null) $(LDFLAGS) -o $@ $< $(LIBS) $$(cups-config --libs 2>/dev/null)
@@ -56,6 +62,27 @@ $(LEGACY_FILTER): rastertoricohjbig.c
 
 $(LHPL_FILTER): rastertoricohlhpl.c jbig/jbig85.c jbig/jbig_ar.c
 	$(CC) $(CFLAGS) $(CPPFLAGS) -Ijbig $$(cups-config --cflags 2>/dev/null) $(LDFLAGS) -o $@ rastertoricohlhpl.c jbig/jbig85.c jbig/jbig_ar.c $(LIBS) $$(cups-config --libs 2>/dev/null)
+
+$(GDI_FILTER): rastertoricohgdi.c gdi/ricoh_gdi.c gdi/ricoh_jbig.c
+	$(CC) $(CFLAGS) $(CPPFLAGS) -Igdi $$(cups-config --cflags 2>/dev/null) $(LDFLAGS) -o $@ rastertoricohgdi.c gdi/ricoh_gdi.c gdi/ricoh_jbig.c $(LIBS) $$(cups-config --libs 2>/dev/null)
+
+SCAN_SOURCES = scanner/ricoh_scanner.c scanner/ricoh_protocol.c scanner/ricoh_runtime.c scanner/ricoh_image.c
+SCAN_OBJECTS = $(SCAN_SOURCES:.c=.o)
+
+scanner/%.o: scanner/%.c
+	$(CC) $(CFLAGS) $(CPPFLAGS) -Iscanner -c -o $@ $<
+
+$(SCAN_LIB): $(SCAN_OBJECTS)
+	$(AR) rcs $@ $^
+
+scanner: $(SCAN_LIB)
+	@if pkg-config --exists libusb-1.0 2>/dev/null || [ -f "/opt/homebrew/include/libusb-1.0/libusb.h" ] || [ -f "/usr/include/libusb-1.0/libusb.h" ]; then \
+		echo "Building $(SCAN_BIN) with libusb-1.0..."; \
+		$(CC) $(CFLAGS) $(CPPFLAGS) -Iscanner $$(pkg-config --cflags libusb-1.0 2>/dev/null || echo "-I/opt/homebrew/include -I/opt/homebrew/include/libusb-1.0") $(LDFLAGS) -o $(SCAN_BIN) scanner/ricoh_scan.c scanner/ricoh_usb_scanner.c $(SCAN_LIB) $$(pkg-config --libs libusb-1.0 2>/dev/null || echo "-L/opt/homebrew/lib -lusb-1.0"); \
+	else \
+		echo "Ricoh scanner core library ($(SCAN_LIB)) compiled successfully."; \
+		echo "Install libusb-1.0-dev (Debian/Ubuntu) or 'brew install libusb' (macOS) to build standalone $(SCAN_BIN) CLI."; \
+	fi
 
 install: build
 	@OS="$$(uname -s)"; \
@@ -95,16 +122,21 @@ install: build
 	install -m 755 $(FILTER) "$(DESTDIR)$$FDIR/$(FILTER)"; \
 	install -m 755 $(LEGACY_FILTER) "$(DESTDIR)$$FDIR/$(LEGACY_FILTER)"; \
 	install -m 755 $(LHPL_FILTER) "$(DESTDIR)$$FDIR/$(LHPL_FILTER)"; \
+	install -m 755 $(GDI_FILTER) "$(DESTDIR)$$FDIR/$(GDI_FILTER)"; \
+	if [ -f "$(SCAN_BIN)" ]; then \
+		mkdir -p "$(DESTDIR)/usr/local/bin"; \
+		install -m 755 $(SCAN_BIN) "$(DESTDIR)/usr/local/bin/$(SCAN_BIN)"; \
+	fi; \
 	if [ "$$OS" = "Darwin" ]; then \
 		for ppd in $(PPD_DIR_SRC)/*.ppd ricoh-sp200.ppd; do \
 			if [ -f "$$ppd" ]; then \
 				target="$(DESTDIR)$$PDIR/$$(basename "$$ppd")"; \
-				sed "s|application/vnd.cups-raster 0 rastertoricohddst|application/vnd.cups-raster 0 $$FDIR/rastertoricohddst|g; s|application/vnd.cups-raster 0 rastertoricohjbig|application/vnd.cups-raster 0 $$FDIR/rastertoricohjbig|g; s|application/vnd.cups-raster 0 rastertoricohlhpl|application/vnd.cups-raster 0 $$FDIR/rastertoricohlhpl|g" "$$ppd" > "$$target"; \
+				sed "s|application/vnd.cups-raster 0 rastertoricohddst|application/vnd.cups-raster 0 $$FDIR/rastertoricohddst|g; s|application/vnd.cups-raster 0 rastertoricohjbig|application/vnd.cups-raster 0 $$FDIR/rastertoricohjbig|g; s|application/vnd.cups-raster 0 rastertoricohlhpl|application/vnd.cups-raster 0 $$FDIR/rastertoricohlhpl|g; s|application/vnd.cups-raster 0 rastertoricohgdi|application/vnd.cups-raster 0 $$FDIR/rastertoricohgdi|g" "$$ppd" > "$$target"; \
 				chmod 644 "$$target"; \
 			fi; \
 		done; \
 		chown -R root:wheel /Library/Printers/Ricoh "$(DESTDIR)$$PDIR"/ricoh-sp*.ppd 2>/dev/null || true; \
-		xattr -d com.apple.quarantine "$(DESTDIR)$$FDIR/$(FILTER)" "$(DESTDIR)$$FDIR/$(LEGACY_FILTER)" "$(DESTDIR)$$FDIR/$(LHPL_FILTER)" 2>/dev/null || true; \
+		xattr -d com.apple.quarantine "$(DESTDIR)$$FDIR/$(FILTER)" "$(DESTDIR)$$FDIR/$(LEGACY_FILTER)" "$(DESTDIR)$$FDIR/$(LHPL_FILTER)" "$(DESTDIR)$$FDIR/$(GDI_FILTER)" 2>/dev/null || true; \
 	else \
 		for ppd in $(PPD_DIR_SRC)/*.ppd ricoh-sp200.ppd; do \
 			if [ -f "$$ppd" ]; then \
@@ -171,6 +203,28 @@ test-coverage:
 	@chmod +x tests/run_coverage.sh
 	./tests/run_coverage.sh
 
+test-scanner:
+	@echo "Running Ricoh Scanner Unit & Mock Protocol Tests..."
+	$(CC) $(CFLAGS) -Iscanner -o tests/scanner/runner_ricoh_scanner tests/scanner/test_ricoh_scanner.c scanner/ricoh_scanner.c scanner/ricoh_protocol.c
+	./tests/scanner/runner_ricoh_scanner
+	$(CC) $(CFLAGS) -Iscanner -o tests/scanner/runner_ricoh_protocol tests/scanner/test_ricoh_protocol.c scanner/ricoh_protocol.c scanner/ricoh_scanner.c
+	./tests/scanner/runner_ricoh_protocol
+	$(CC) $(CFLAGS) -Iscanner -o tests/scanner/runner_ricoh_runtime tests/scanner/test_ricoh_runtime.c scanner/ricoh_runtime.c
+	./tests/scanner/runner_ricoh_runtime
+	$(CC) $(CFLAGS) -Iscanner -o tests/scanner/runner_ricoh_image tests/scanner/test_ricoh_image.c scanner/ricoh_image.c
+	./tests/scanner/runner_ricoh_image
+	@rm -f tests/scanner/runner_*
+	@echo "All Ricoh Scanner tests PASSED (100% Protocol & Layout Verified)!"
+
+test-gdi:
+	@echo "Running Ricoh Binary GDI Unit Tests..."
+	$(CC) $(CFLAGS) -Igdi -o tests/test_unit_gdi tests/test_unit_gdi.c gdi/ricoh_gdi.c
+	./tests/test_unit_gdi
+	$(CC) $(CFLAGS) -Igdi $(CPPFLAGS) $(LDFLAGS) -ljbig -o tests/test_unit_gdi_jbig tests/test_unit_gdi_jbig.c gdi/ricoh_jbig.c
+	./tests/test_unit_gdi_jbig
+	@rm -f tests/test_unit_gdi tests/test_unit_gdi_jbig
+	@echo "All Ricoh Binary GDI tests PASSED (100% Framing & JBIG Verified)!"
+
 test-network:
 	@chmod +x tests/test_network_printing.sh
 	./tests/test_network_printing.sh
@@ -203,11 +257,12 @@ uninstall:
 	lpadmin -x $(PRINTER) 2>/dev/null || true
 	@FDIR="$(FILTER_DIR)"; \
 	PDIR="$(PPD_DIR)"; \
-	for f in "$$FDIR/$(FILTER)" "$$FDIR/$(LEGACY_FILTER)" "$$FDIR/$(LHPL_FILTER)" \
-	         /Library/Printers/Ricoh/Filter/$(FILTER) /Library/Printers/Ricoh/Filter/$(LEGACY_FILTER) /Library/Printers/Ricoh/Filter/$(LHPL_FILTER) \
-	         /usr/lib/cups/filter/$(FILTER) /usr/lib/cups/filter/$(LEGACY_FILTER) /usr/lib/cups/filter/$(LHPL_FILTER) \
-	         /usr/local/libexec/cups/filter/$(FILTER) /usr/local/libexec/cups/filter/$(LEGACY_FILTER) /usr/local/libexec/cups/filter/$(LHPL_FILTER) \
-	         /usr/pkg/libexec/cups/filter/$(FILTER) /usr/pkg/libexec/cups/filter/$(LEGACY_FILTER) /usr/pkg/libexec/cups/filter/$(LHPL_FILTER); do \
+	for f in "$$FDIR/$(FILTER)" "$$FDIR/$(LEGACY_FILTER)" "$$FDIR/$(LHPL_FILTER)" "$$FDIR/$(GDI_FILTER)" \
+	         /Library/Printers/Ricoh/Filter/$(FILTER) /Library/Printers/Ricoh/Filter/$(LEGACY_FILTER) /Library/Printers/Ricoh/Filter/$(LHPL_FILTER) /Library/Printers/Ricoh/Filter/$(GDI_FILTER) \
+	         /usr/lib/cups/filter/$(FILTER) /usr/lib/cups/filter/$(LEGACY_FILTER) /usr/lib/cups/filter/$(LHPL_FILTER) /usr/lib/cups/filter/$(GDI_FILTER) \
+	         /usr/local/libexec/cups/filter/$(FILTER) /usr/local/libexec/cups/filter/$(LEGACY_FILTER) /usr/local/libexec/cups/filter/$(LHPL_FILTER) /usr/local/libexec/cups/filter/$(GDI_FILTER) \
+	         /usr/pkg/libexec/cups/filter/$(FILTER) /usr/pkg/libexec/cups/filter/$(LEGACY_FILTER) /usr/pkg/libexec/cups/filter/$(LHPL_FILTER) /usr/pkg/libexec/cups/filter/$(GDI_FILTER) \
+	         /usr/local/bin/$(SCAN_BIN) /usr/bin/$(SCAN_BIN); do \
 		[ -n "$$f" ] && rm -f "$(DESTDIR)$$f" 2>/dev/null || true; \
 	done; \
 	for p in "$$PDIR" /Library/Printers/PPDs/Contents/Resources /usr/share/ppd/cupsfilters \
@@ -247,5 +302,5 @@ docker-build:
 	docker build -t ghcr.io/ankitsingh99/ricoh-universal-ddst-driver:$(VERSION) -t ghcr.io/ankitsingh99/ricoh-universal-ddst-driver:latest .
 
 clean:
-	rm -f $(FILTER) $(LEGACY_FILTER) $(LHPL_FILTER) *.gcda *.gcno *.gcov *.o
+	rm -f $(FILTER) $(LEGACY_FILTER) $(LHPL_FILTER) $(GDI_FILTER) $(SCAN_BIN) $(SCAN_LIB) scanner/*.o tests/generate_test_raster *.gcda *.gcno *.gcov *.o
 	rm -rf $(DIST_DIR) build

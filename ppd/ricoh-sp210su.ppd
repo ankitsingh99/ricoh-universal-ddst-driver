@@ -1,0 +1,128 @@
+*PPD-Adobe: "4.3"
+*FormatVersion: "4.3"
+*FileVersion: "2.0"
+*LanguageVersion: English
+*LanguageEncoding: ISOLatin1
+*PCFileName: "RSP210SU.PPD"
+*Product: "(Ricoh SP 210SU)"
+*Manufacturer: "Ricoh"
+*ModelName: "Ricoh SP 210SU"
+*ShortNickName: "Ricoh SP 210SU"
+*NickName: "Ricoh SP 210SU, binary GDI"
+*1284DeviceID: "MFG:RICOH;MDL:SP 210SU;CMD:PDL,PCL,PJL;"
+*PSVersion: "(3010.000) 0"
+*LanguageLevel: "3"
+*ColorDevice: False
+*DefaultColorSpace: Gray
+*FileSystem: False
+*Throughput: "22"
+*LandscapeOrientation: Plus90
+*RequiresPageRegion All: True
+*cupsVersion: 2.0
+*cupsModelNumber: 0
+*cupsManualCopies: False
+*cupsFilter: "application/vnd.cups-raster 100 rastertoricohgdi"
+*cupsSNMPSupplies: False
+
+*OpenUI *PageSize/Media Size: PickOne
+*OrderDependency: 10 AnySetup *PageSize
+*DefaultPageSize: A4
+*PageSize A4/A4 (210 x 297 mm): "<</PageSize[595 842]/ImagingBBox null>>setpagedevice"
+*PageSize B5/B5 JIS (182 x 257 mm): "<</PageSize[516 729]/ImagingBBox null>>setpagedevice"
+*PageSize A5/A5 (148 x 210 mm): "<</PageSize[420 595]/ImagingBBox null>>setpagedevice"
+*PageSize A6/A6 (105 x 148 mm): "<</PageSize[298 420]/ImagingBBox null>>setpagedevice"
+*PageSize B6/B6 JIS (128 x 182 mm): "<</PageSize[363 516]/ImagingBBox null>>setpagedevice"
+*PageSize Legal/Legal (8.5 x 14 in): "<</PageSize[612 1008]/ImagingBBox null>>setpagedevice"
+*PageSize Letter/Letter (8.5 x 11 in): "<</PageSize[612 792]/ImagingBBox null>>setpagedevice"
+*PageSize Executive/Executive (7.25 x 10.5 in): "<</PageSize[522 756]/ImagingBBox null>>setpagedevice"
+*PageSize HalfLetter/Half Letter (5.5 x 8.5 in): "<</PageSize[396 612]/ImagingBBox null>>setpagedevice"
+*PageSize 16K/16K (184 x 260 mm): "<</PageSize[522 737]/ImagingBBox null>>setpagedevice"
+*PageSize 16K1/16K (195 x 270 mm): "<</PageSize[553 765]/ImagingBBox null>>setpagedevice"
+*PageSize 16K2/16K (197 x 273 mm): "<</PageSize[558 774]/ImagingBBox null>>setpagedevice"
+*CloseUI: *PageSize
+
+*OpenUI *PageRegion/Media Size: PickOne
+*OrderDependency: 10 AnySetup *PageRegion
+*DefaultPageRegion: A4
+*PageRegion A4/A4 (210 x 297 mm): "<</PageSize[595 842]/ImagingBBox null>>setpagedevice"
+*PageRegion B5/B5 JIS (182 x 257 mm): "<</PageSize[516 729]/ImagingBBox null>>setpagedevice"
+*PageRegion A5/A5 (148 x 210 mm): "<</PageSize[420 595]/ImagingBBox null>>setpagedevice"
+*PageRegion A6/A6 (105 x 148 mm): "<</PageSize[298 420]/ImagingBBox null>>setpagedevice"
+*PageRegion B6/B6 JIS (128 x 182 mm): "<</PageSize[363 516]/ImagingBBox null>>setpagedevice"
+*PageRegion Legal/Legal (8.5 x 14 in): "<</PageSize[612 1008]/ImagingBBox null>>setpagedevice"
+*PageRegion Letter/Letter (8.5 x 11 in): "<</PageSize[612 792]/ImagingBBox null>>setpagedevice"
+*PageRegion Executive/Executive (7.25 x 10.5 in): "<</PageSize[522 756]/ImagingBBox null>>setpagedevice"
+*PageRegion HalfLetter/Half Letter (5.5 x 8.5 in): "<</PageSize[396 612]/ImagingBBox null>>setpagedevice"
+*PageRegion 16K/16K (184 x 260 mm): "<</PageSize[522 737]/ImagingBBox null>>setpagedevice"
+*PageRegion 16K1/16K (195 x 270 mm): "<</PageSize[553 765]/ImagingBBox null>>setpagedevice"
+*PageRegion 16K2/16K (197 x 273 mm): "<</PageSize[558 774]/ImagingBBox null>>setpagedevice"
+*CloseUI: *PageRegion
+
+*DefaultImageableArea: A4
+*ImageableArea A4/A4: "12 12 583 830"
+*ImageableArea B5/B5: "12 12 504 717"
+*ImageableArea A5/A5: "12 12 408 583"
+*ImageableArea A6/A6: "12 12 286 408"
+*ImageableArea B6/B6: "12 12 351 504"
+*ImageableArea Legal/Legal: "12 12 600 996"
+*ImageableArea Letter/Letter: "12 12 600 780"
+*ImageableArea Executive/Executive: "12 12 510 744"
+*ImageableArea HalfLetter/Half Letter: "12 12 384 600"
+*ImageableArea 16K/16K: "12 12 510 725"
+*ImageableArea 16K1/16K: "12 12 541 753"
+*ImageableArea 16K2/16K: "12 12 546 762"
+
+*DefaultPaperDimension: A4
+*PaperDimension A4/A4: "595 842"
+*PaperDimension B5/B5: "516 729"
+*PaperDimension A5/A5: "420 595"
+*PaperDimension A6/A6: "298 420"
+*PaperDimension B6/B6: "363 516"
+*PaperDimension Legal/Legal: "612 1008"
+*PaperDimension Letter/Letter: "612 792"
+*PaperDimension Executive/Executive: "522 756"
+*PaperDimension HalfLetter/Half Letter: "396 612"
+*PaperDimension 16K/16K: "522 737"
+*PaperDimension 16K1/16K: "553 765"
+*PaperDimension 16K2/16K: "558 774"
+*MaxMediaWidth: "612"
+*MaxMediaHeight: "1009.13"
+*HWMargins: 12 12 12 12
+
+*OpenUI *Resolution/Resolution: PickOne
+*OrderDependency: 60 AnySetup *Resolution
+*DefaultResolution: 600dpi
+*Resolution 600dpi/600 dpi: "<</HWResolution[600 600]/cupsBitsPerColor 8/cupsRowCount 0/cupsRowFeed 0/cupsRowStep 0>>setpagedevice"
+*CloseUI: *Resolution
+
+*OpenUI *ColorModel/Print Quality: PickOne
+*OrderDependency: 70 AnySetup *ColorModel
+*DefaultColorModel: Gray
+*ColorModel Gray/Black and White: "<</cupsColorOrder 0/cupsColorSpace 3/cupsCompression 0>>setpagedevice"
+*CloseUI: *ColorModel
+
+*OpenUI *TonerSave/Toner Save: Boolean
+*OrderDependency: 120 AnySetup *TonerSave
+*DefaultTonerSave: False
+*TonerSave False/Off: "<</cupsInteger4 0>>setpagedevice"
+*TonerSave True/On: "<</cupsInteger4 1>>setpagedevice"
+*CloseUI: *TonerSave
+
+*OpenUI *InputSlot/Input Tray: PickOne
+*OrderDependency: 140 AnySetup *InputSlot
+*DefaultInputSlot: Tray1
+*InputSlot Manual/Bypass Tray: "<</ManualFeed true /TraySwitch false /MediaPosition 1>>setpagedevice"
+*InputSlot Tray1/Tray 1: "<</ManualFeed false /TraySwitch false /MediaPosition 2>>setpagedevice"
+*CloseUI: *InputSlot
+
+*OpenUI *MediaType/Paper Type: PickOne
+*OrderDependency: 150 AnySetup *MediaType
+*DefaultMediaType: PlainRecycled
+*MediaType PlainRecycled/Plain Paper and Recycled: "<</cupsMediaType 0 /MediaType(PlainRecycled)>>setpagedevice"
+*MediaType Thin/Thin Paper: "<</cupsMediaType 1 /MediaType(Thin)>>setpagedevice"
+*MediaType Plain1/Plain Paper: "<</cupsMediaType 2 /MediaType(Plain1)>>setpagedevice"
+*MediaType Recycled/Recycled Paper: "<</cupsMediaType 3 /MediaType(Recycled)>>setpagedevice"
+*MediaType Thick/Thick Paper: "<</cupsMediaType 4 /MediaType(Thick)>>setpagedevice"
+*CloseUI: *MediaType
+
+*DefaultFont: Courier
