@@ -1,21 +1,13 @@
 # Authors & Contributors
 
-This project is built upon the collaborative work and reverse-engineering efforts of the open-source printing community.
+This project is maintained by the open-source printing community.
 
 ---
 
-## Original Authors & Upstream Contributors
-
-- **Aryan Kushwaha ([@funinkina](https://github.com/funinkina))**
-  - Author of the original Ricoh SP 200 Linux/macOS driver project.
-  - Reverse-engineered the USB packet traffic (`ricoh_capture.pcap`) and authored the initial native C filter implementation and PPD structure.
-
----
-
-## Maintainers & Universal Suite Contributors
+## Maintainers & Suite Contributors
 
 - **Ankit Kumar Singh ([@ankitsingh99](https://github.com/ankitsingh99))**
-  - Expanded the driver into the Universal Ricoh DDST/GDI/LHPL Suite (`rastertoricohddst`, `rastertoricohlhpl`).
+  - Author and maintainer of the Universal Ricoh DDST/GDI/LHPL Suite (`rastertoricohddst`, `rastertoricohlhpl`).
   - Added multi-model PPD library (SP 100, 110, 150, 200, 210, 230, 310 series), native LHPL filter (`rastertoricohlhpl`), auto printer detection, hardware duplexing, and multi-tray support.
   - Built automated multi-platform installers, macOS sandbox root permissions setup, and cross-platform CI pipelines.
 
