@@ -34,12 +34,13 @@ jobs:
             cups-client \
             cups \
             ghostscript \
-            gcc
+            gcc \
+            libusb-1.0-0-dev
 
       - name: Install dependencies (macOS)
         if: runner.os == 'macOS'
         run: |
-          brew install cups jbigkit ghostscript
+          brew install cups jbigkit ghostscript libusb
 
       - name: Validate all PPD files with cupstestppd
         run: |
@@ -50,9 +51,18 @@ jobs:
           bash -n setup.sh
           bash -n test_print.sh
           bash -n uninstall.sh
+          bash -n detect_printer.sh
           bash -n enable_network_printing.sh
           bash -n packaging/*.sh
           bash -n tests/*.sh
+
+      - name: Run Binary GDI Unit Tests
+        run: |
+          make test-gdi
+
+      - name: Run Scanner Subsystem Tests
+        run: |
+          make test-scanner
 
       - name: Run Unit & Integration Test Suite with 95%+ Coverage Assertion
         run: |
@@ -62,16 +72,18 @@ jobs:
         run: |
           make test-os
 
-      - name: Build Universal Driver Binaries
+      - name: Build Universal Driver Binaries & Scanner
         run: |
           make clean
-          make CFLAGS="-O2 -Wall -Wextra -Werror" build
+          make CFLAGS="-O2 -Wall -Wextra -Werror" all
 
       - name: Verify Output Binaries
         run: |
           test -f rastertoricohddst
           test -f rastertoricohjbig
-          file rastertoricohddst rastertoricohjbig
+          test -f rastertoricohlhpl
+          test -f rastertoricohgdi
+          file rastertoricohddst rastertoricohjbig rastertoricohlhpl rastertoricohgdi
 
       - name: Test Package Generation
         run: |

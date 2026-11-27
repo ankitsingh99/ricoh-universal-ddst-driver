@@ -32,8 +32,15 @@ cp ricoh-sp200.ppd "${BIN_STAGE_DIR}/"
 cp rastertoricohddst "${BIN_STAGE_DIR}/"
 cp rastertoricohjbig "${BIN_STAGE_DIR}/"
 cp rastertoricohlhpl "${BIN_STAGE_DIR}/"
+cp rastertoricohgdi "${BIN_STAGE_DIR}/"
+if [ -f "ricoh-scan" ]; then
+    cp ricoh-scan "${BIN_STAGE_DIR}/"
+fi
 cp setup.sh test_print.sh uninstall.sh detect_printer.sh enable_network_printing.sh web_interface.py Makefile README.md LICENSE AUTHORS.md "${BIN_STAGE_DIR}/"
-chmod 755 "${BIN_STAGE_DIR}"/*.sh "${BIN_STAGE_DIR}/rastertoricohddst" "${BIN_STAGE_DIR}/rastertoricohjbig" "${BIN_STAGE_DIR}/rastertoricohlhpl"
+chmod 755 "${BIN_STAGE_DIR}"/*.sh "${BIN_STAGE_DIR}/rastertoricohddst" "${BIN_STAGE_DIR}/rastertoricohjbig" "${BIN_STAGE_DIR}/rastertoricohlhpl" "${BIN_STAGE_DIR}/rastertoricohgdi"
+if [ -f "${BIN_STAGE_DIR}/ricoh-scan" ]; then
+    chmod 755 "${BIN_STAGE_DIR}/ricoh-scan"
+fi
 
 (
     cd "$(dirname "${BIN_STAGE_DIR}")"
@@ -52,8 +59,10 @@ mkdir -p "${SRC_STAGE_DIR}"
 cp -r ppd "${SRC_STAGE_DIR}/"
 cp -r packaging "${SRC_STAGE_DIR}/"
 cp -r jbig "${SRC_STAGE_DIR}/"
+cp -r gdi "${SRC_STAGE_DIR}/"
+cp -r scanner "${SRC_STAGE_DIR}/"
 cp -r test_prints "${SRC_STAGE_DIR}/"
-cp ricoh-sp200.ppd rastertoricohddst.c rastertoricohjbig.c rastertoricohlhpl.c "${SRC_STAGE_DIR}/"
+cp ricoh-sp200.ppd rastertoricohddst.c rastertoricohjbig.c rastertoricohlhpl.c rastertoricohgdi.c "${SRC_STAGE_DIR}/"
 cp setup.sh test_print.sh uninstall.sh detect_printer.sh enable_network_printing.sh web_interface.py Makefile README.md LICENSE AUTHORS.md CONTRIBUTING.md CODE_OF_CONDUCT.md SECURITY.md "${SRC_STAGE_DIR}/"
 chmod 755 "${SRC_STAGE_DIR}"/*.sh "${SRC_STAGE_DIR}/packaging"/*.sh
 

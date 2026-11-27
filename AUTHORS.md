@@ -7,8 +7,8 @@ This project is maintained by the open-source printing community.
 ## Maintainers & Suite Contributors
 
 - **Ankit Kumar Singh ([@ankitsingh99](https://github.com/ankitsingh99))**
-  - Author and maintainer of the Universal Ricoh DDST/GDI/LHPL Suite (`rastertoricohddst`, `rastertoricohlhpl`).
-  - Added multi-model PPD library (SP 100, 110, 150, 200, 210, 230, 310 series), native LHPL filter (`rastertoricohlhpl`), auto printer detection, hardware duplexing, and multi-tray support.
+  - Author and maintainer of the Universal Ricoh DDST/GDI/LHPL Suite (`rastertoricohddst`, `rastertoricohlhpl`, `rastertoricohgdi`, `ricoh-scan`).
+  - Added multi-model PPD library (SP 100, 110, 150, 200, 210, 210SU, 230, 310 series), native LHPL filter (`rastertoricohlhpl`), Binary GDI filter (`rastertoricohgdi`), RtScan multifunction scanner subsystem (`ricoh-scan`), auto printer & scanner detection, hardware duplexing, and multi-tray support.
   - Built automated multi-platform installers, macOS sandbox root permissions setup, and cross-platform CI pipelines.
 
 ---

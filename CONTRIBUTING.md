@@ -51,11 +51,17 @@ If you own any Ricoh DDST or LHPL printer (such as Ricoh SP 100, SP 111, SP 150,
      ```
    - Compile filter cleanly with warnings enabled:
      ```bash
-     make clean && make build
+     make clean && make build scanner
+     ```
+   - Run the unit test suites:
+     ```bash
+     make test-gdi        # Binary GDI framing & striping tests
+     make test-scanner    # Scanner protocol & mock runtime tests
+     make test-coverage   # Strict >= 95% line coverage test suite
      ```
    - Test shell scripts for syntax:
      ```bash
-     bash -n setup.sh test_print.sh uninstall.sh
+     bash -n setup.sh test_print.sh uninstall.sh detect_printer.sh enable_network_printing.sh
      ```
 5. **Commit with descriptive commit messages** (e.g. Conventional Commits format `feat: ...`, `fix: ...`, `docs: ...`).
 6. **Push to your fork** and submit a Pull Request.
@@ -70,13 +76,19 @@ If you own any Ricoh DDST or LHPL printer (such as Ricoh SP 100, SP 111, SP 150,
 - **Libraries**:
   - `libcups` and `libcupsimage`
   - `jbigkit` (`libjbig`)
+  - `libusb-1.0` (for scanner subsystem and `ricoh-scan` CLI)
 - **Utilities**: `make`, `cups`, `ghostscript`.
 
 ### Building Locally
 
 ```bash
-# Build filter binaries
-make build
+# Build all print filter binaries and scanner tools
+make all
+
+# Run test suites
+make test-gdi
+make test-scanner
+make test-coverage
 
 # Validate PPD syntax
 for f in ppd/*.ppd; do cupstestppd "$f"; done
