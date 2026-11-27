@@ -170,6 +170,7 @@ sudo make install
 | **SP 150 / SP 150w / SP 150SU** | `/Library/Printers/PPDs/Contents/Resources/ricoh-sp150.ppd` | `/usr/share/ppd/cupsfilters/ricoh-sp150.ppd` | `/usr/local/share/cups/model/ricoh-sp150.ppd` |
 | **SP 200 / SP 201 / SP 204** | `/Library/Printers/PPDs/Contents/Resources/ricoh-sp200.ppd` | `/usr/share/ppd/cupsfilters/ricoh-sp200.ppd` | `/usr/local/share/cups/model/ricoh-sp200.ppd` |
 | **SP 210 / SP 212 / SP 213 / SP 220** | `/Library/Printers/PPDs/Contents/Resources/ricoh-sp210.ppd` | `/usr/share/ppd/cupsfilters/ricoh-sp210.ppd` | `/usr/local/share/cups/model/ricoh-sp210.ppd` |
+| **SP 210SU / SP 212SU MFP** | `/Library/Printers/PPDs/Contents/Resources/ricoh-sp210su.ppd` | `/usr/share/ppd/cupsfilters/ricoh-sp210su.ppd` | `/usr/local/share/cups/model/ricoh-sp210su.ppd` |
 | **SP 230DNw / SP 230SFNw** | `/Library/Printers/PPDs/Contents/Resources/ricoh-sp230.ppd` | `/usr/share/ppd/cupsfilters/ricoh-sp230.ppd` | `/usr/local/share/cups/model/ricoh-sp230.ppd` |
 | **SP 310 / SP 311 / SP 325 / SP 3710** | `/Library/Printers/PPDs/Contents/Resources/ricoh-sp310.ppd` | `/usr/share/ppd/cupsfilters/ricoh-sp310.ppd` | `/usr/local/share/cups/model/ricoh-sp310.ppd` |
 
@@ -256,23 +257,23 @@ make disable-sharing
 
 ### macOS (Homebrew)
 ```bash
-brew install cups jbigkit ghostscript
+brew install cups jbigkit ghostscript libusb
 ```
 
 ### Debian / Ubuntu / Linux Mint / Raspberry Pi OS
 ```bash
 sudo apt update
-sudo apt install -y libcups2-dev libcupsimage2-dev libjbig-dev jbigkit-bin gcc ghostscript cups cups-client
+sudo apt install -y libcups2-dev libcupsimage2-dev libjbig-dev jbigkit-bin gcc ghostscript cups cups-client libusb-1.0-0-dev
 ```
 
 ### Fedora / RHEL / AlmaLinux
 ```bash
-sudo dnf install -y cups-devel cups-libs jbigkit-devel jbigkit-libs gcc ghostscript
+sudo dnf install -y cups-devel cups-libs jbigkit-devel jbigkit-libs gcc ghostscript libusb1-devel
 ```
 
 ### Arch Linux / Manjaro
 ```bash
-sudo pacman -S --needed cups ghostscript jbigkit gcc
+sudo pacman -S --needed cups ghostscript jbigkit gcc libusb
 ```
 
 ---
@@ -348,12 +349,17 @@ For the complete in-depth engineering specification, protocol breakdown, and seq
 | [`SYSTEM_DESIGN.md`](SYSTEM_DESIGN.md) | Comprehensive technical architecture & system design document |
 | [`rastertoricohddst.c`](rastertoricohddst.c) | Native universal C filter for Ricoh DDST laser printers |
 | [`rastertoricohlhpl.c`](rastertoricohlhpl.c) | Native C filter for Ricoh SP 150 series (LHPL protocol) |
+| [`rastertoricohgdi.c`](rastertoricohgdi.c) | Native C filter for Ricoh SP 210SU series (Binary GDI protocol) |
 | [`rastertoricohjbig.c`](rastertoricohjbig.c) | Legacy SP 200 filter (maintained for backward compatibility) |
+| [`gdi/`](gdi/) | Binary GDI packet framing and striped JBIG compression engine |
+| [`scanner/`](scanner/) | Multifunction document scanner subsystem (`libricohscanner.a`, `ricoh-scan`) |
+| [`web_interface.py`](web_interface.py) | Web-based print queue monitor and document scanner UI (`/scan`) |
 | [`detect_printer.sh`](detect_printer.sh) | Automated hardware discovery & protocol identification utility |
 | [`enable_network_printing.sh`](enable_network_printing.sh) | AirPrint & IPP network printing configuration utility |
 | [`jbig/`](jbig/) | Vendored JBIG T.85 encoder sources |
-| [`ppd/`](ppd/) | Adobe-compliant PPD library covering SP 100, 110, 150, 200, 210, 230, 310 series |
-| [`tests/`](tests/) | Unit, coverage, and network integration test suite |
+| [`ppd/`](ppd/) | Adobe-compliant PPD library covering SP 100, 110, 150, 200, 210, 210SU, 230, 310 series |
+| [`test_prints/`](test_prints/) | Wire-level raw print captures (`.prn`) and emulation logs for all 9 models |
+| [`tests/`](tests/) | Unit, coverage, GDI, scanner, and network integration test suites |
 | [`packaging/`](packaging/) | Packaging automation scripts (`.deb`, `.pkg`, `.tar.gz`) |
 | [`setup.sh`](setup.sh) | Automated multi-model installer script |
 | [`test_print.sh`](test_print.sh) | Single-page diagnostic test print script |
@@ -376,10 +382,19 @@ The project enforces strict code quality and integration testing:
 # 1. Run unit test suite with strict >= 95% line coverage assertion
 make test-coverage
 
-# 2. Run mobile & network printing integration tests
+# 2. Run Binary GDI unit tests & compression validation
+make test-gdi
+
+# 3. Run Multifunction Scanner protocol & mock runtime tests
+make test-scanner
+
+# 4. Run mobile & network printing integration tests
 make test-network
 
-# 3. Send a single diagnostic test page to the registered printer
+# 5. Generate wire captures (.prn) and emulation logs for all 9 models
+make test-prints
+
+# 6. Send a single diagnostic test page to the registered printer
 make test
 # or:
 ./test_print.sh
@@ -416,7 +431,6 @@ The workflow will compile binaries for Ubuntu and macOS, generate Debian package
 
 This project is built upon the collaborative work and reverse-engineering contributions of the open-source community:
 
-- **[Aryan Kushwaha (@funinkina)](https://github.com/funinkina)**: Author of the original Ricoh SP 200 Linux/macOS driver project, initial reverse engineering of USB packet streams (`ricoh_capture.pcap`), and original C filter implementation.
 - **[Alexey (@madlynx)](https://github.com/madlynx)**: Creator of the `ricoh-sp100` project, pioneering open-source DDST protocol research and PJL framing analysis.
 - **[Markus Kuhn](https://www.cl.cam.ac.uk/~mgk25/jbigkit/)**: Author of `jbigkit` (`libjbig`), the open-source ITU-T T.82 JBIG1 bi-level image compression library used to encode the raster streams.
 - **The CUPS & OpenPrinting Teams**: For developing and maintaining the open-source printing standards for macOS and Linux.

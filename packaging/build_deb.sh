@@ -53,7 +53,7 @@ mkdir -p "${DEB_OUTPUT_DIR}"
 
 # 1. Build binaries if needed
 cd "${SCRIPT_DIR}"
-if [ ! -f "rastertoricohddst" ] || [ ! -f "rastertoricohjbig" ] || [ ! -f "rastertoricohlhpl" ]; then
+if [ ! -f "rastertoricohddst" ] || [ ! -f "rastertoricohjbig" ] || [ ! -f "rastertoricohlhpl" ] || [ ! -f "rastertoricohgdi" ]; then
     make build
 fi
 
@@ -61,6 +61,12 @@ fi
 install -m 755 "${SCRIPT_DIR}/rastertoricohddst" "${BUILD_ROOT}/usr/lib/cups/filter/rastertoricohddst"
 install -m 755 "${SCRIPT_DIR}/rastertoricohjbig" "${BUILD_ROOT}/usr/lib/cups/filter/rastertoricohjbig"
 install -m 755 "${SCRIPT_DIR}/rastertoricohlhpl" "${BUILD_ROOT}/usr/lib/cups/filter/rastertoricohlhpl"
+install -m 755 "${SCRIPT_DIR}/rastertoricohgdi" "${BUILD_ROOT}/usr/lib/cups/filter/rastertoricohgdi"
+
+if [ -f "${SCRIPT_DIR}/ricoh-scan" ]; then
+    mkdir -p "${BUILD_ROOT}/usr/bin"
+    install -m 755 "${SCRIPT_DIR}/ricoh-scan" "${BUILD_ROOT}/usr/bin/ricoh-scan"
+fi
 
 # 3. Copy PPD files
 install -m 644 "${SCRIPT_DIR}"/ppd/*.ppd "${BUILD_ROOT}/usr/share/ppd/cupsfilters/"
@@ -97,6 +103,9 @@ if [ "$1" = "configure" ]; then
     # Fix permissions
     chmod 755 /usr/lib/cups/filter/rastertoricohddst 2>/dev/null || true
     chmod 755 /usr/lib/cups/filter/rastertoricohjbig 2>/dev/null || true
+    chmod 755 /usr/lib/cups/filter/rastertoricohlhpl 2>/dev/null || true
+    chmod 755 /usr/lib/cups/filter/rastertoricohgdi 2>/dev/null || true
+    chmod 755 /usr/bin/ricoh-scan 2>/dev/null || true
     chmod 644 /usr/share/ppd/cupsfilters/ricoh-sp*.ppd 2>/dev/null || true
 
     # Restart or reload CUPS daemon if running

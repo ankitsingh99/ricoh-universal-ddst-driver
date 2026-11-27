@@ -38,10 +38,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     usbutils \
     && rm -rf /var/lib/apt/lists/*
 
-# Install DDST Filter Binaries
+# Install DDST/GDI/LHPL Filter Binaries
 COPY --from=builder /src/rastertoricohddst /usr/lib/cups/filter/rastertoricohddst
 COPY --from=builder /src/rastertoricohjbig /usr/lib/cups/filter/rastertoricohjbig
-RUN chmod 755 /usr/lib/cups/filter/rastertoricohddst /usr/lib/cups/filter/rastertoricohjbig
+COPY --from=builder /src/rastertoricohlhpl /usr/lib/cups/filter/rastertoricohlhpl
+COPY --from=builder /src/rastertoricohgdi /usr/lib/cups/filter/rastertoricohgdi
+RUN chmod 755 /usr/lib/cups/filter/rastertoricoh*
 
 # Install PPD Profiles
 COPY ppd/*.ppd /usr/share/ppd/cupsfilters/
