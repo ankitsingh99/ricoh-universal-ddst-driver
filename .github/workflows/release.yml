@@ -92,6 +92,7 @@ jobs:
             cups \
             ghostscript \
             gcc \
+            libusb-1.0-0-dev \
             dpkg-dev
 
       - name: Validate PPDs
@@ -139,7 +140,7 @@ jobs:
 
       - name: Install macOS Dependencies
         run: |
-          brew install cups jbigkit ghostscript
+          brew install cups jbigkit ghostscript libusb
 
       - name: Validate PPDs
         run: |

@@ -67,7 +67,7 @@ case "$OS" in
     Darwin)
         if command -v brew >/dev/null 2>&1; then
             BREW_PREFIX="$(brew --prefix 2>/dev/null || echo /opt/homebrew)"
-            for pkg in cups jbigkit ghostscript; do
+            for pkg in cups jbigkit ghostscript libusb; do
                 if ! brew list --formula "$pkg" >/dev/null 2>&1; then
                     echo "Installing $pkg via Homebrew..."
                     brew install "$pkg"
@@ -77,7 +77,7 @@ case "$OS" in
             done
         elif command -v port >/dev/null 2>&1; then
             echo "Installing dependencies via MacPorts..."
-            run_root port install cups jbigkit ghostscript
+            run_root port install cups jbigkit ghostscript libusb
         else
             echo "Warning: Neither Homebrew nor MacPorts found. Assuming required libraries are in standard paths."
         fi
@@ -128,32 +128,32 @@ case "$OS" in
             require_elevated
             echo "Updating package list and installing Debian/Ubuntu dependencies..."
             run_root apt-get update -qq
-            run_root apt-get install -y libcups2-dev libcupsimage2-dev libjbig-dev jbigkit-bin gcc make ghostscript cups cups-client \
-                || run_root apt-get install -y libcupsfilters-dev libcups2-dev libjbig-dev gcc make ghostscript cups cups-client
+            run_root apt-get install -y libcups2-dev libcupsimage2-dev libjbig-dev jbigkit-bin gcc make ghostscript cups cups-client libusb-1.0-0-dev \
+                || run_root apt-get install -y libcupsfilters-dev libcups2-dev libjbig-dev gcc make ghostscript cups cups-client libusb-1.0-0-dev
         elif [ -f /etc/fedora-release ] || [ -f /etc/redhat-release ]; then
             require_elevated
             echo "Installing Fedora/RHEL dependencies..."
             if command -v dnf >/dev/null 2>&1; then
-                run_root dnf install -y cups-devel cups-libs jbigkit-devel jbigkit-libs gcc make ghostscript
+                run_root dnf install -y cups-devel cups-libs jbigkit-devel jbigkit-libs gcc make ghostscript libusb1-devel
             else
-                run_root yum install -y cups-devel cups-libs jbigkit-devel jbigkit-libs gcc make ghostscript
+                run_root yum install -y cups-devel cups-libs jbigkit-devel jbigkit-libs gcc make ghostscript libusb1-devel
             fi
         elif [ -f /etc/zypp/zypp.conf ] || [ -f /etc/SuSE-release ]; then
             require_elevated
             echo "Installing openSUSE dependencies via zypper..."
-            run_root zypper install -y cups-devel libjbig-devel gcc make ghostscript cups-client
+            run_root zypper install -y cups-devel libjbig-devel gcc make ghostscript cups-client libusb-1_0-devel
         elif [ -f /etc/arch-release ]; then
             require_elevated
             echo "Installing Arch Linux dependencies via pacman..."
-            run_root pacman -S --needed --noconfirm cups ghostscript jbigkit gcc make
+            run_root pacman -S --needed --noconfirm cups ghostscript jbigkit gcc make libusb
         elif [ -f /etc/alpine-release ]; then
             require_elevated
             echo "Installing Alpine Linux dependencies via apk..."
-            run_root apk add --no-cache cups-dev cups-filters-dev jbigkit-dev gcc musl-dev make ghostscript cups-client
+            run_root apk add --no-cache cups-dev cups-filters-dev jbigkit-dev gcc musl-dev make ghostscript cups-client libusb-dev
         elif [ -f /etc/void-release ] || command -v xbps-install >/dev/null 2>&1; then
             require_elevated
             echo "Installing Void Linux dependencies via xbps..."
-            run_root xbps-install -Sy cups-devel jbigkit-devel gcc make ghostscript base-devel
+            run_root xbps-install -Sy cups-devel jbigkit-devel gcc make ghostscript base-devel libusb-devel
         elif [ -f /etc/gentoo-release ]; then
             require_elevated
             echo "Installing Gentoo dependencies via emerge..."
@@ -251,10 +251,16 @@ $COMPILER $CFLAGS $CPPFLAGS $LDFLAGS -o rastertoricohddst rastertoricohddst.c $L
 $COMPILER $CFLAGS $CPPFLAGS $LDFLAGS -o rastertoricohjbig rastertoricohjbig.c $LIBS
 # shellcheck disable=SC2086
 $COMPILER $CFLAGS $CPPFLAGS -Ijbig $LDFLAGS -o rastertoricohlhpl rastertoricohlhpl.c jbig/jbig85.c jbig/jbig_ar.c $LIBS
+# shellcheck disable=SC2086
+$COMPILER $CFLAGS $CPPFLAGS -Igdi $LDFLAGS -o rastertoricohgdi rastertoricohgdi.c gdi/ricoh_gdi.c gdi/ricoh_jbig.c $LIBS
 
 echo "  [OK] Compiled rastertoricohddst"
 echo "  [OK] Compiled rastertoricohjbig"
 echo "  [OK] Compiled rastertoricohlhpl"
+echo "  [OK] Compiled rastertoricohgdi"
+
+# Optionally compile scanner library & CLI utility if libusb is detected
+make scanner 2>/dev/null || true
 
 # ------------------------------------------------------------------------------
 # 4. Install Filter Binaries and PPD Library
@@ -267,18 +273,25 @@ run_root mkdir -p "$FILTER_DIR" "$PPD_DIR"
 run_root install -m 755 rastertoricohddst "$FILTER_DIR/rastertoricohddst"
 run_root install -m 755 rastertoricohjbig "$FILTER_DIR/rastertoricohjbig"
 run_root install -m 755 rastertoricohlhpl "$FILTER_DIR/rastertoricohlhpl"
+run_root install -m 755 rastertoricohgdi "$FILTER_DIR/rastertoricohgdi"
+
+if [ -f "ricoh-scan" ]; then
+    run_root mkdir -p /usr/local/bin
+    run_root install -m 755 ricoh-scan /usr/local/bin/ricoh-scan
+    echo "  [OK] Installed ricoh-scan CLI in: /usr/local/bin"
+fi
 
 if [ "$OS" = "Darwin" ]; then
     for ppd in "$SCRIPT_DIR"/ppd/*.ppd "$SCRIPT_DIR"/ricoh-sp200.ppd; do
         if [ -f "$ppd" ]; then
             target="$PPD_DIR/$(basename "$ppd")"
-            sed "s|application/vnd.cups-raster 0 rastertoricohddst|application/vnd.cups-raster 0 $FILTER_DIR/rastertoricohddst|g; s|application/vnd.cups-raster 0 rastertoricohjbig|application/vnd.cups-raster 0 $FILTER_DIR/rastertoricohjbig|g; s|application/vnd.cups-raster 0 rastertoricohlhpl|application/vnd.cups-raster 0 $FILTER_DIR/rastertoricohlhpl|g" "$ppd" | run_root tee "$target" >/dev/null
+            sed "s|application/vnd.cups-raster 0 rastertoricohddst|application/vnd.cups-raster 0 $FILTER_DIR/rastertoricohddst|g; s|application/vnd.cups-raster 0 rastertoricohjbig|application/vnd.cups-raster 0 $FILTER_DIR/rastertoricohjbig|g; s|application/vnd.cups-raster 0 rastertoricohlhpl|application/vnd.cups-raster 0 $FILTER_DIR/rastertoricohlhpl|g; s|application/vnd.cups-raster 0 rastertoricohgdi|application/vnd.cups-raster 0 $FILTER_DIR/rastertoricohgdi|g" "$ppd" | run_root tee "$target" >/dev/null
             run_root chmod 644 "$target"
         fi
     done
     run_root chown -R root:wheel /Library/Printers/Ricoh 2>/dev/null || true
     run_root chown root:wheel "$PPD_DIR"/ricoh-sp*.ppd 2>/dev/null || true
-    run_root xattr -d com.apple.quarantine "$FILTER_DIR/rastertoricohddst" "$FILTER_DIR/rastertoricohjbig" "$FILTER_DIR/rastertoricohlhpl" 2>/dev/null || true
+    run_root xattr -d com.apple.quarantine "$FILTER_DIR/rastertoricohddst" "$FILTER_DIR/rastertoricohjbig" "$FILTER_DIR/rastertoricohlhpl" "$FILTER_DIR/rastertoricohgdi" 2>/dev/null || true
 else
     for ppd in "$SCRIPT_DIR"/ppd/*.ppd "$SCRIPT_DIR"/ricoh-sp200.ppd; do
         if [ -f "$ppd" ]; then
@@ -351,6 +364,8 @@ if [ -n "$DEVICE_URI" ]; then
         SELECTED_PPD="$PPD_DIR/ricoh-sp111.ppd"; PRINTER_NAME="Ricoh_SP_111_DDST"
     elif echo "$DEVICE_URI" | grep -qi "SP%20150\|SP150"; then
         SELECTED_PPD="$PPD_DIR/ricoh-sp150.ppd"; PRINTER_NAME="Ricoh_SP_150_LHPL"
+    elif echo "$DEVICE_URI" | grep -qi "SP%20210SU\|SP210SU"; then
+        SELECTED_PPD="$PPD_DIR/ricoh-sp210su.ppd"; PRINTER_NAME="Ricoh_SP_210SU_GDI"
     elif echo "$DEVICE_URI" | grep -qi "SP%20210\|SP210\|SP211\|SP212"; then
         SELECTED_PPD="$PPD_DIR/ricoh-sp210.ppd"; PRINTER_NAME="Ricoh_SP_210_DDST"
     elif echo "$DEVICE_URI" | grep -qi "SP%20230\|SP230"; then

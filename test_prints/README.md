@@ -13,6 +13,7 @@ This directory contains pre-generated wire-level raw print captures (`.prn`) and
 | **Ricoh SP 150 / SP 150w** | LHPL | `rastertoricohlhpl` | `ppd/ricoh-sp150.ppd` | [`ricoh_sp150_test_print.prn`](ricoh_sp150_test_print.prn) | [`ricoh_sp150_emulation.log`](ricoh_sp150_emulation.log) | **PASS** |
 | **Ricoh Aficio SP 200 / SP 201** | DDST v1 | `rastertoricohddst` | `ppd/ricoh-sp200.ppd` | [`ricoh_sp200_test_print.prn`](ricoh_sp200_test_print.prn) | [`ricoh_sp200_emulation.log`](ricoh_sp200_emulation.log) | **PASS** |
 | **Ricoh SP 210 / SP 211** | DDST v1 | `rastertoricohddst` | `ppd/ricoh-sp210.ppd` | [`ricoh_sp210_test_print.prn`](ricoh_sp210_test_print.prn) | [`ricoh_sp210_emulation.log`](ricoh_sp210_emulation.log) | **PASS** |
+| **Ricoh SP 210SU MFP** | Binary GDI | `rastertoricohgdi` | `ppd/ricoh-sp210su.ppd` | [`ricoh_sp210su_gdi_test_print.prn`](ricoh_sp210su_gdi_test_print.prn) | [`ricoh_sp210su_gdi_emulation.log`](ricoh_sp210su_gdi_emulation.log) | **PASS** |
 | **Ricoh SP 230DNw / SFn** | DDST v1 (Duplex) | `rastertoricohddst` | `ppd/ricoh-sp230.ppd` | [`ricoh_sp230_test_print.prn`](ricoh_sp230_test_print.prn) | [`ricoh_sp230_emulation.log`](ricoh_sp230_emulation.log) | **PASS** |
 | **Ricoh SP 310DN / SP 311** | DDST v1 (Multi-Tray) | `rastertoricohddst` | `ppd/ricoh-sp310.ppd` | [`ricoh_sp310_test_print.prn`](ricoh_sp310_test_print.prn) | [`ricoh_sp310_emulation.log`](ricoh_sp310_emulation.log) | **PASS** |
 | **Ricoh SP 200 (Legacy JBIG)** | DDST v1 | `rastertoricohjbig` | `ppd/ricoh-sp200.ppd` | [`ricoh_sp200_legacy_test_print.prn`](ricoh_sp200_legacy_test_print.prn) | [`ricoh_sp200_legacy_emulation.log`](ricoh_sp200_legacy_emulation.log) | **PASS** |
@@ -67,6 +68,26 @@ The SP 150 series uses the LHPL protocol:
    - 64 bytes prefixed by `\x1bLH@ep`
    - 1-byte XOR checksum stored at byte 63
 6. **Trailing Cleanup**: `@PJL EOJ\r\n\x1b%-12345X\r\n`
+
+### C. Ricoh Binary GDI Protocol (SP 210SU MFP Series)
+The SP 210SU MFP utilizes structured binary packet envelopes:
+1. **Job Start Packet (`GDIJ`)**:
+   - 16-byte fixed binary header with magic `'GDIJ'` (`0x4744494a`).
+   - Declares print job metadata, resolution, and session properties.
+2. **Page Start Packet (`GDIP`)**:
+   - 16-byte fixed binary header with magic `'GDIP'` (`0x47444950`).
+   - Sets page dimensions, margins, and paper attributes.
+3. **Striped Block Data Packets (`GDIB`)**:
+   - 16-byte fixed binary header with magic `'GDIB'` (`0x47444942`).
+   - Slices each page into horizontal bands of 256 scanlines.
+   - Encapsulates single-progression JBIG stream chunks.
+   - Strictly pads payload length to 32-byte boundaries (`0x00`) for hardware FIFO DMA alignment.
+4. **Block Trailer Packet (`JIDG`)**:
+   - Magic `'JIDG'` (`0x4a494447`).
+   - Signals completion of all page blocks and commits toner fusing and paper eject.
+5. **Job End Packet (`GJET`)**:
+   - Magic `'GJET'` (`0x474a4554`).
+   - Releases USB endpoint buffers and restores idle engine state.
 
 ---
 
