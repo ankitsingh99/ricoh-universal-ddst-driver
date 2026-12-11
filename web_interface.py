@@ -1397,6 +1397,46 @@ def api_scan():
         "data_url": data_url
     }
 
+@app.route('/api/report-unsupported', methods=['GET'])
+def api_report_unsupported():
+    import platform
+    import urllib.parse
+
+    detect_script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "detect_printer.sh")
+    report_path = os.path.join(tempfile.gettempdir(), f"ricoh_unsupported_{os.getpid()}.md")
+    os_detail = f"{platform.system()} {platform.release()} ({platform.machine()})"
+
+    if os.path.exists(detect_script):
+        try:
+            subprocess.run([detect_script, "--report", "--output", report_path], capture_output=True, text=True, timeout=10)
+        except Exception:
+            pass
+
+    report_text = ""
+    if os.path.exists(report_path):
+        try:
+            with open(report_path, "r", encoding="utf-8", errors="replace") as f:
+                report_text = f.read()
+            os.remove(report_path)
+        except Exception:
+            report_text = ""
+
+    if not report_text:
+        report_text = f"### Environment\n- **OS & Architecture**: {os_detail}\n\nPlease attach `lpinfo -v` and `/var/log/cups/error_log`."
+
+    trimmed = report_text[:3500] + ("\n... (truncated)" if len(report_text) > 3500 else "")
+    issue_url = "https://github.com/ankitsingh99/ricoh-universal-ddst-driver/issues/new?" + urllib.parse.urlencode({
+        "template": "feature_request.yml",
+        "title": f"[Support Request]: Unsupported Printer on {os_detail}",
+        "technical_details": trimmed,
+    })
+    return {
+        "status": "ok",
+        "os": os_detail,
+        "issue_url": issue_url,
+        "report_markdown": report_text
+    }
+
 @app.route('/jobs')
 def jobs_page():
     all_jobs = fetch_jobs(which='all')

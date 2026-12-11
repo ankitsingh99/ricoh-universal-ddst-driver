@@ -24,13 +24,16 @@ Please note that this project is released with a [Contributor Code of Conduct](C
 
 ## How Can I Contribute?
 
-### 1. Reporting Bugs & Asking Questions
-Before submitting an issue, please check existing issues and [Discussions](https://github.com/ankitsingh99/ricoh-universal-ddst-driver/discussions) to avoid duplicates. When opening a discussion or issue, provide:
-- Your Operating System and architecture (`uname -a`).
-- CUPS version (`cups-config --version` or `cupsd --version`).
-- Printer model (e.g., Ricoh SP 100, SP 111, SP 150, SP 200, SP 210, SP 230, SP 310, etc.).
-- Connection type (USB or Network).
-- Relevant CUPS log output from `/var/log/cups/error_log` (or `cupsctl --debug-logging` enabled logs).
+### 1. Reporting Bugs & Unsupported Printers
+Before submitting an issue, please check existing issues and [Discussions](https://github.com/ankitsingh99/ricoh-universal-ddst-driver/discussions) to avoid duplicates.
+
+- **Quick Unsupported Printer Report**: Run `./detect_printer.sh --report` (or `./detect_printer.sh --submit` with `gh` CLI) to automatically collect your OS/architecture, CUPS version, USB IEEE 1284 Device IDs, and sanitized CUPS `error_log` tail, and generate a pre-filled GitHub Issue link.
+- When opening a manual discussion or issue, please provide:
+  - Your Operating System and architecture (`uname -a`).
+  - CUPS version (`cups-config --version` or `cupsd --version`).
+  - Printer model (e.g., Ricoh SP 100–310, Lenovo LJ2268/M100D, or Gestetner/Lanier/Savin/Nashuatec OEM).
+  - Connection type (USB or Network).
+  - Relevant CUPS log output from `/var/log/cups/error_log` (or `cupsctl --debug-logging` enabled logs).
 
 ### 2. Testing Other Printer Models
 If you own any Ricoh DDST or LHPL printer (such as Ricoh SP 100, SP 111, SP 150, SP 210, SP 212, SP 220, SP 230, SP 310, SP 325, SP 3710), test the driver and let us know your results in GitHub Discussions!

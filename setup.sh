@@ -342,11 +342,11 @@ for candidate in /usr/libexec/cups/backend/usb /usr/local/libexec/cups/backend/u
 done
 
 if [ -n "$USB_BACKEND" ]; then
-    DEVICE_URI=$("$USB_BACKEND" 2>/dev/null | grep -iE "ricoh|lenovo.*(LJ2268|M100D|L100D)" | awk '{print $2}' | head -1 || true)
+    DEVICE_URI=$("$USB_BACKEND" 2>/dev/null | grep -iE "ricoh|gestetner|lanier|savin|nashuatec|rex[- ]?rotary|nrg|infotec|lenovo.*(LJ2268|LJ2208|M7208|M7268|M100D|L100D)" | awk '{print $2}' | head -1 || true)
 fi
 
 if [ -z "$DEVICE_URI" ]; then
-    DEVICE_URI=$(lpinfo -v 2>/dev/null | grep -iE "ricoh|lenovo.*(LJ2268|M100D|L100D)" | awk '{print $2}' | head -1 || true)
+    DEVICE_URI=$(lpinfo -v 2>/dev/null | grep -iE "ricoh|gestetner|lanier|savin|nashuatec|rex[- ]?rotary|nrg|infotec|lenovo.*(LJ2268|LJ2208|M7208|M7268|M100D|L100D)" | awk '{print $2}' | head -1 || true)
 fi
 
 if [ -z "$DEVICE_URI" ]; then
@@ -364,8 +364,8 @@ if [ -n "$DEVICE_URI" ]; then
         SELECTED_PPD="$PPD_DIR/ricoh-sp111.ppd"; PRINTER_NAME="Ricoh_SP_111_DDST"
     elif echo "$DEVICE_URI" | grep -qi "SP%20150\|SP150"; then
         SELECTED_PPD="$PPD_DIR/ricoh-sp150.ppd"; PRINTER_NAME="Ricoh_SP_150_LHPL"
-    elif echo "$DEVICE_URI" | grep -qiE "LJ2268|M100D|L100D"; then
-        SELECTED_PPD="$PPD_DIR/ricoh-sp150.ppd"; PRINTER_NAME="Lenovo_LJ2268_LHPL"
+    elif echo "$DEVICE_URI" | grep -qiE "LJ2268|LJ2208|M7208|M7268|M100D|L100D"; then
+        SELECTED_PPD="$PPD_DIR/ricoh-sp150.ppd"; PRINTER_NAME="Lenovo_LHPL_Printer"
     elif echo "$DEVICE_URI" | grep -qi "SP%20210SU\|SP210SU"; then
         SELECTED_PPD="$PPD_DIR/ricoh-sp210su.ppd"; PRINTER_NAME="Ricoh_SP_210SU_GDI"
     elif echo "$DEVICE_URI" | grep -qi "SP%20210\|SP210\|SP211\|SP212"; then
@@ -376,7 +376,9 @@ if [ -n "$DEVICE_URI" ]; then
         SELECTED_PPD="$PPD_DIR/ricoh-sp310.ppd"; PRINTER_NAME="Ricoh_SP_310_DDST"
     fi
 else
-    echo "  [*] Note: Printer not detected on USB right now."
+    echo "  [*] Note: Supported Ricoh/Lenovo/OEM printer not detected on USB right now."
+    echo "      If your printer IS connected and unsupported, run './detect_printer.sh --report'"
+    echo "      to generate a pre-filled GitHub issue with your device ID and CUPS logs."
     echo "      Using default placeholder URI: usb://RICOH/SP%20200%20DDST"
     DEVICE_URI="usb://RICOH/SP%20200%20DDST"
 fi
