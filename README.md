@@ -37,8 +37,8 @@ Consumer and SMB Ricoh laser printers lack official Linux and BSD/macOS drivers 
 | **Ricoh SP 210SU MFP** | SP 210SU, SP 212SU, SP 212SF | **Binary GDI / DDST** | `rastertoricohgdi` & `ricoh-scan` | [`ppd/ricoh-sp210su.ppd`](ppd/ricoh-sp210su.ppd) | 600 DPI | Binary GDI Framing + Flatbed Scanner |
 | **Ricoh SP 230 Series** | SP 230DNw, SP 230SFNw | **DDST v1** | `rastertoricohddst` | [`ppd/ricoh-sp230.ppd`](ppd/ricoh-sp230.ppd) | 1200x600 DPI | Hardware Auto Duplex |
 | **Ricoh SP 310 / 325 / 3710** | SP 310DN, SP 311DN/SFN, SP 325, SP 3710 | **DDST v1** | `rastertoricohddst` | [`ppd/ricoh-sp310.ppd`](ppd/ricoh-sp310.ppd) | 1200x600 DPI | Auto Duplex + Multi-Tray |
-| **Lenovo OEM Clones** | Lenovo LJ2268, M100D, L100D | **LHPL** | `rastertoricohlhpl` | [`ppd/ricoh-sp150.ppd`](ppd/ricoh-sp150.ppd) | 600 DPI | Compatible LHPL engine (LJ2268 verified on macOS ARM64) |
-| **Generic OEM Clones** | Equivalent Gestetner, Lanier, Savin, Nashuatec models | DDST / LHPL | Matching Filter | Matching PPD | Match Base | Match Base |
+| **Lenovo OEM Clones** | Lenovo LJ2268, LJ2208, M7208, M7268, M100D, L100D | **LHPL** | `rastertoricohlhpl` | [`ppd/ricoh-sp150.ppd`](ppd/ricoh-sp150.ppd) | 600 DPI | Compatible LHPL engine (LJ2268 verified on macOS ARM64) |
+| **Generic OEM Clones** | Equivalent Gestetner, Lanier, Savin, Nashuatec, Rex-Rotary, NRG, Infotec models | DDST / LHPL | Matching Filter | Matching PPD | Match Base | Auto-detected via IEEE 1284 Device ID |
 
 ---
 
@@ -81,6 +81,11 @@ make detect
 
 # Machine-readable JSON output (for scripting/integrations):
 ./detect_printer.sh --json
+
+# Generate a pre-filled GitHub issue with USB Device IDs and CUPS logs for an unsupported printer:
+./detect_printer.sh --report
+# Or submit directly if GitHub CLI ('gh') is authenticated:
+./detect_printer.sh --submit
 ```
 
 ---
