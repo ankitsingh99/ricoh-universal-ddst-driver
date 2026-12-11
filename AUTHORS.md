@@ -11,6 +11,9 @@ This project is maintained by the open-source printing community.
   - Added multi-model PPD library (SP 100, 110, 150, 200, 210, 210SU, 230, 310 series), native LHPL filter (`rastertoricohlhpl`), Binary GDI filter (`rastertoricohgdi`), RtScan multifunction scanner subsystem (`ricoh-scan`), auto printer & scanner detection, hardware duplexing, and multi-tray support.
   - Built automated multi-platform installers, macOS sandbox root permissions setup, and cross-platform CI pipelines.
 
+- **Oleh Sokhan ([@o-sokhan](https://github.com/o-sokhan))**
+  - Fixed macOS `cgpdftoraster` imageable-area margin offset (`pad_to_page`, verified on Ricoh SP 203SFNw), JBIG encoder OOM job abort handling, legacy SP 200 PPD naming collision (`ppd/ricoh-sp200-legacy.ppd`), and repository cleanup.
+
 ---
 
 ## Technical Acknowledgements & Prior Art
