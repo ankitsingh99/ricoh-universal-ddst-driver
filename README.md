@@ -460,6 +460,9 @@ This project is built upon the collaborative work and reverse-engineering contri
 
 - **[Alexey (@madlynx)](https://github.com/madlynx)**: Creator of the `ricoh-sp100` project, pioneering open-source DDST protocol research and PJL framing analysis.
 - **[Markus Kuhn](https://www.cl.cam.ac.uk/~mgk25/jbigkit/)**: Author of `jbigkit` (`libjbig`), the open-source ITU-T T.82 JBIG1 bi-level image compression library used to encode the raster streams.
+- **[Oleh Sokhan (@o-sokhan)](https://github.com/o-sokhan)**: Contributed macOS `cgpdftoraster` imageable-area margin padding (`pad_to_page`, verified on Ricoh SP 203SFNw), JBIG OOM job abort handling, legacy SP 200 PPD naming collision fix, and A5/A6/JIS B5/Executive paper size support.
+- **[Hongbin Yu (@glamic)](https://github.com/glamic)**: Extended and verified native LHPL support on the Lenovo LJ2268 (macOS Apple Silicon ARM64).
+- **[Maxim (@maxrys)](https://github.com/maxrys)**: Reported Ricoh SP 150SU compatibility and contributed the legacy official macOS `.app` filter workaround (`RICOH_SP_150{,w,SU,SUw}Filter`).
 - **The CUPS & OpenPrinting Teams**: For developing and maintaining the open-source printing standards for macOS and Linux.
 
 ---

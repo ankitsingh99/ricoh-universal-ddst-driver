@@ -11,15 +11,15 @@ This project is maintained by the open-source printing community.
   - Added multi-model PPD library (SP 100, 110, 150, 200, 210, 210SU, 230, 310 series), native LHPL filter (`rastertoricohlhpl`), Binary GDI filter (`rastertoricohgdi`), RtScan multifunction scanner subsystem (`ricoh-scan`), auto printer & scanner detection, hardware duplexing, and multi-tray support.
   - Built automated multi-platform installers, macOS sandbox root permissions setup, and cross-platform CI pipelines.
 
-- **Oleh Sokhan ([@o-sokhan](https://github.com/o-sokhan))**
-  - Fixed macOS `cgpdftoraster` imageable-area margin offset (`pad_to_page`, verified on Ricoh SP 203SFNw), JBIG encoder OOM job abort handling, legacy SP 200 PPD naming collision (`ppd/ricoh-sp200-legacy.ppd`), and repository cleanup.
-
 ---
 
 ## Technical Acknowledgements & Prior Art
 
 - **Alexey ([@madlynx](https://github.com/madlynx))**: For pioneering open-source DDST protocol analysis and documentation in the `ricoh-sp100` project.
 - **Markus Kuhn**: For creating `jbigkit` (`libjbig`), the open-source ITU-T T.82 JBIG1 bi-level image compression library used to encode the raster streams.
+- **Oleh Sokhan ([@o-sokhan](https://github.com/o-sokhan))**: For macOS `cgpdftoraster` margin padding (`pad_to_page`, verified on SP 203SFNw), JBIG OOM job abort handling, legacy SP 200 PPD collision fix, and DDST paper sizes (A5, A6, JIS B5, Executive).
+- **Hongbin Yu ([@glamic](https://github.com/glamic))**: For extending and verifying native LHPL support on Lenovo LJ2268 (macOS Apple Silicon ARM64).
+- **Maxim ([@maxrys](https://github.com/maxrys))**: For the Ricoh SP 150SU compatibility report and official macOS `.app` filter workaround.
 - **The OpenPrinting & CUPS Project**: For maintaining the Linux and macOS standard printing stacks and documentation.
 - **Artificial Intelligence (AI) Assistance**: Utilized in protocol analysis, codebase modernization, multi-model extrapolation, and documentation structuring.
 
