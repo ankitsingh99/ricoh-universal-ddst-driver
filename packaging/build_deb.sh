@@ -84,13 +84,15 @@ Priority: optional
 Architecture: ${ARCH}
 Maintainer: Ankit Singh <ankitsingh99@users.noreply.github.com>
 Depends: libc6 (>= 2.14), libjbig0 (>= 2.0) | libjbig-dev, cups (>= 1.5.0) | cups-client, ghostscript
-Recommends: cups-filters | libcupsfilters1 | cups-daemon
+Recommends: cups-filters | libcupsfilters1 | cups-daemon, libusb-1.0-0
 Suggests: system-config-printer
 Homepage: https://github.com/ankitsingh99/ricoh-universal-ddst-driver
 Description: Universal CUPS DDST/GDI/LHPL printer driver for Ricoh Aficio SP Series
- High-performance CUPS raster filter and PPD driver suite supporting Ricoh
- SP 100, SP 110, SP 150, SP 200, SP 210, SP 230, and SP 310 series laser printers.
- Provides native DDST and LHPL raster conversion and JBIG stream compression.
+ High-performance CUPS raster filter, PPD driver, and scanner suite supporting
+ Ricoh SP 100, SP 110, SP 150, SP 200, SP 210, SP 210SU, SP 230, SP 310 series
+ and compatible Lenovo (LJ2268, M100D, L100D) laser printers.
+ Provides native DDST, Binary GDI, and LHPL raster conversion, JBIG stream
+ compression, and RtScan USB scanning (ricoh-scan).
 EOF
 
 # 6. Create postinst script

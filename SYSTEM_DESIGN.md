@@ -150,7 +150,7 @@ Extracted metadata includes:
 - **Resolution**: `HWResolution[0]` (e.g., 600 DPI, 1200 DPI).
 - **Color Depth**: `cupsBitsPerPixel` (1, 8, 24, or 32 bpp).
 - **Color Space**: `cupsColorSpace` (CUPS_CSPACE_K, CUPS_CSPACE_W, CUPS_CSPACE_RGB).
-- **Media Specs**: `PageSize` (A4, Letter, Legal), `MediaPosition` (Tray 1 vs Manual Feed).
+- **Media Specs**: `PageSize` (A4, Letter, Legal, A5, A6, B5 (JIS), Executive), `MediaPosition` (Tray 1 vs Manual Feed).
 - **Duplex & Tumble**: `Duplex` (boolean), `Tumble` (short vs long edge binding).
 
 ### 3.3 Color & Luminance Conversion Engine
