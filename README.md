@@ -299,6 +299,32 @@ sudo pacman -S --needed cups ghostscript jbigkit gcc libusb
 cancel -a
 ```
 
+### 4. Ricoh SP 150 / 150w / 150SU / 150SUw Official macOS Driver Silently Fails to Print
+- **Cause**: On macOS 14+ (Sonoma/Sequoia), CUPS sandboxing rejects filter binaries ending in `.app` (e.g., `/usr/libexec/cups/filter/RICOH_SP_150SUFilter.app`) referenced by the legacy official Ricoh Intel driver.
+- **Recommended Solution**: Use this project's native open-source `rastertoricohlhpl` filter (`./setup.sh` with `ppd/ricoh-sp150.ppd`), which runs natively on both Apple Silicon (ARM64) and Intel Macs.
+- **Workaround for Existing Official Intel Driver** *(contributed by **Maxim ([@maxrys](https://github.com/maxrys))** in [#1](https://github.com/ankitsingh99/ricoh-universal-ddst-driver/issues/1))*:
+  ```bash
+  for variant in "" "w" "SU" "SUw"; do
+      if [ -f "/usr/libexec/cups/filter/RICOH_SP_150${variant}Filter.app" ]; then
+          sudo cp "/usr/libexec/cups/filter/RICOH_SP_150${variant}Filter.app" \
+                  "/usr/libexec/cups/filter/RICOH_SP_150${variant}Filter"
+          sudo chmod 755 "/usr/libexec/cups/filter/RICOH_SP_150${variant}Filter"
+      fi
+  done
+
+  for f in /etc/cups/ppd/RICOH_SP_150*.ppd; do
+      [ -f "$f" ] || continue
+      sudo sed -i '.bak' \
+          -e 's/RICOH_SP_150Filter\.app/RICOH_SP_150Filter/g' \
+          -e 's/RICOH_SP_150wFilter\.app/RICOH_SP_150wFilter/g' \
+          -e 's/RICOH_SP_150SUFilter\.app/RICOH_SP_150SUFilter/g' \
+          -e 's/RICOH_SP_150SUwFilter\.app/RICOH_SP_150SUwFilter/g' \
+          "$f"
+  done
+
+  sudo launchctl kickstart -k system/org.cups.cupsd
+  ```
+
 ---
 
 ## Architecture & Technical Protocol
