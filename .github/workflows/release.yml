@@ -97,7 +97,7 @@ jobs:
 
       - name: Validate PPDs
         run: |
-          cupstestppd -W filters ppd/*.ppd ricoh-sp200.ppd
+          cupstestppd -W filters ppd/*.ppd
 
       - name: Build Debian Package (.deb)
         run: |
@@ -144,7 +144,7 @@ jobs:
 
       - name: Validate PPDs
         run: |
-          cupstestppd -W filters ppd/*.ppd ricoh-sp200.ppd
+          cupstestppd -W filters ppd/*.ppd
 
       - name: Build macOS PKG Installer
         run: |
