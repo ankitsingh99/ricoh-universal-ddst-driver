@@ -6,7 +6,7 @@ The **Ricoh Universal DDST/GDI/LHPL CUPS Driver Suite** is a modular, high-perfo
 
 Ricoh consumer and workgroup laser printers are host-based ("GDI") devices that lack on-board PostScript (PS) or PCL interpreters. Instead of rendering page description languages in hardware, they require the host operating system to rasterize documents into 1-bit monochrome bitmaps, compress the pixels, and encapsulate the payload within hardware-specific framing sequences:
 - **DDST Engines (SP 100, 111, 200, 210, 230, 310 series)**: Encapsulate compressed raster data in ITU-T T.82 JBIG1 format with HP-PJL directives (`@PJL SET COMPRESS=JBIG`, `IMAGELEN`, and hardware `DOTCOUNT` popcounts).
-- **LHPL Engines (SP 150 series, Lenovo M100D/L100D OEM)**: Encapsulate compressed raster data in pristine ITU-T T.85 single-progression JBIG format wrapped in fixed 64-byte binary packet frames (`@sj`, `@sp`, `@ep`) verified with 1-byte XOR checksums.
+- **LHPL Engines (SP 150 series, Lenovo LJ2268/M100D/L100D OEM)**: Encapsulate compressed raster data in pristine ITU-T T.85 single-progression JBIG format wrapped in fixed 64-byte binary packet frames (`@sj`, `@sp`, `@ep`) verified with 1-byte XOR checksums.
 - **Binary GDI Engines (SP 210SU MFP series)**: Encapsulate 256-line striped JBIG payloads within structured binary packet envelopes (`GDIJ`, `GDIP`, `GDIB`, `JIDG`, `GJET`) with 32-byte payload padding and 16-byte fixed headers.
 - **Multifunction Scanner Subsystem (RtScan / SP 210SU MFP)**: Provides USB bulk-transfer scanning via custom reverse-engineered protocol framing on endpoints `0x02` (OUT) and `0x81` (IN), supporting 300/600 DPI, Grayscale and Color modes, hardware LUT calibration, sensor row-inversion, and both CLI (`ricoh-scan`) and Web UI integration.
 
@@ -256,7 +256,7 @@ The Universal Exit Language sequence (`\x1b%-12345X`) resets the printer's comma
 
 ### 4.2 Ricoh LHPL Protocol Architecture (`rastertoricohlhpl`)
 
-The Ricoh SP 150 series and compatible OEM engines (e.g. Lenovo M100D, L100D) employ the **LHPL (Low-End Host-based Page Language)** wire protocol:
+The Ricoh SP 150 series and compatible OEM engines (e.g. Lenovo LJ2268, M100D, L100D) employ the **LHPL (Low-End Host-based Page Language)** wire protocol:
 
 1. **PJL Language Switch**:
    ```text
@@ -468,6 +468,7 @@ lpadmin -p <QueueName> -o printer-is-shared=true -o printer-error-policy=retry-c
 | **SP 100** | SP 100, 100e, 100SU, 100SF | DDST (`rastertoricohddst`) | 600 DPI | Manual | Tray 1 | `ppd/ricoh-sp100.ppd` | No |
 | **SP 110** | SP 110, 111, 112, SU, SF | DDST (`rastertoricohddst`) | 1200x600 DPI | Manual | Tray 1, Manual | `ppd/ricoh-sp111.ppd` | No |
 | **SP 150** | SP 150, 150w, 150SU, 150SUw | LHPL (`rastertoricohlhpl`) | 600 DPI | Manual | Tray 1 | `ppd/ricoh-sp150.ppd` | No |
+| **Lenovo OEM** | Lenovo LJ2268, M100D, L100D | LHPL (`rastertoricohlhpl`) | 600 DPI | Manual | Tray 1 | `ppd/ricoh-sp150.ppd` | No |
 | **SP 200** | SP 200, 201N/NW, 202, 203, 204 | DDST (`rastertoricohddst`) | 1200x600 DPI | Manual | Tray 1, Manual | `ppd/ricoh-sp200.ppd` | No |
 | **SP 210** | SP 210, 211, 212, 213, 220 | DDST (`rastertoricohddst`) | 1200x600 DPI | Manual | Tray 1, Manual | `ppd/ricoh-sp210.ppd` | No |
 | **SP 210SU** | SP 210SU, 212SUw MFP | Binary GDI (`rastertoricohgdi`) | 1200x600 DPI | Manual | Tray 1, Manual | `ppd/ricoh-sp210su.ppd` | **Yes** (RtScan CLI & Web) |

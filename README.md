@@ -15,7 +15,7 @@ Consumer and SMB Ricoh laser printers lack official Linux and BSD/macOS drivers 
 
 > [!IMPORTANT]
 > **Hardware Testing & Model Support Status**
-> - **Tested Hardware**: This driver has been physically tested and verified with the **Ricoh SP 200** printer.
+> - **Tested Hardware**: This driver has been physically tested and verified with the **Ricoh SP 200** printer, and LHPL support was extended to and verified on the **Lenovo LJ2268** (macOS Apple Silicon ARM64) by **Hongbin Yu ([@glamic](https://github.com/glamic))**.
 > - **Extrapolated Models**: Support for other models (SP 100, SP 110/111/112, SP 150, SP 210, SP 230, and SP 310 series) has been **extrapolated** from DDST and LHPL protocol specifications and reverse-engineered packet captures, but has **not yet been physically tested on those individual models** by the maintainer.
 > - **Community Testing & Discussions**: If you use this driver with other Ricoh models and encounter any issues or errors, please [**Open a Discussion on GitHub**](https://github.com/ankitsingh99/ricoh-universal-ddst-driver/discussions) or submit an issue so we can help and refine compatibility.
 > - **Contributions**: Community contributions (hardware verification reports, USB packet captures, and pull requests) are warmly welcomed!
@@ -37,7 +37,7 @@ Consumer and SMB Ricoh laser printers lack official Linux and BSD/macOS drivers 
 | **Ricoh SP 210SU MFP** | SP 210SU, SP 212SU, SP 212SF | **Binary GDI / DDST** | `rastertoricohgdi` & `ricoh-scan` | [`ppd/ricoh-sp210su.ppd`](ppd/ricoh-sp210su.ppd) | 600 DPI | Binary GDI Framing + Flatbed Scanner |
 | **Ricoh SP 230 Series** | SP 230DNw, SP 230SFNw | **DDST v1** | `rastertoricohddst` | [`ppd/ricoh-sp230.ppd`](ppd/ricoh-sp230.ppd) | 1200x600 DPI | Hardware Auto Duplex |
 | **Ricoh SP 310 / 325 / 3710** | SP 310DN, SP 311DN/SFN, SP 325, SP 3710 | **DDST v1** | `rastertoricohddst` | [`ppd/ricoh-sp310.ppd`](ppd/ricoh-sp310.ppd) | 1200x600 DPI | Auto Duplex + Multi-Tray |
-| **Lenovo OEM Clones** | Lenovo M100D, L100D | **LHPL** | `rastertoricohlhpl` | [`ppd/ricoh-sp150.ppd`](ppd/ricoh-sp150.ppd) | 600 DPI | Compatible LHPL engine |
+| **Lenovo OEM Clones** | Lenovo LJ2268, M100D, L100D | **LHPL** | `rastertoricohlhpl` | [`ppd/ricoh-sp150.ppd`](ppd/ricoh-sp150.ppd) | 600 DPI | Compatible LHPL engine (LJ2268 verified on macOS ARM64) |
 | **Generic OEM Clones** | Equivalent Gestetner, Lanier, Savin, Nashuatec models | DDST / LHPL | Matching Filter | Matching PPD | Match Base | Match Base |
 
 ---

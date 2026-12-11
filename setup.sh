@@ -342,11 +342,11 @@ for candidate in /usr/libexec/cups/backend/usb /usr/local/libexec/cups/backend/u
 done
 
 if [ -n "$USB_BACKEND" ]; then
-    DEVICE_URI=$("$USB_BACKEND" 2>/dev/null | grep -i "ricoh" | awk '{print $2}' | head -1 || true)
+    DEVICE_URI=$("$USB_BACKEND" 2>/dev/null | grep -iE "ricoh|lenovo.*(LJ2268|M100D|L100D)" | awk '{print $2}' | head -1 || true)
 fi
 
 if [ -z "$DEVICE_URI" ]; then
-    DEVICE_URI=$(lpinfo -v 2>/dev/null | grep -i "ricoh" | awk '{print $2}' | head -1 || true)
+    DEVICE_URI=$(lpinfo -v 2>/dev/null | grep -iE "ricoh|lenovo.*(LJ2268|M100D|L100D)" | awk '{print $2}' | head -1 || true)
 fi
 
 if [ -z "$DEVICE_URI" ]; then
@@ -364,6 +364,8 @@ if [ -n "$DEVICE_URI" ]; then
         SELECTED_PPD="$PPD_DIR/ricoh-sp111.ppd"; PRINTER_NAME="Ricoh_SP_111_DDST"
     elif echo "$DEVICE_URI" | grep -qi "SP%20150\|SP150"; then
         SELECTED_PPD="$PPD_DIR/ricoh-sp150.ppd"; PRINTER_NAME="Ricoh_SP_150_LHPL"
+    elif echo "$DEVICE_URI" | grep -qiE "LJ2268|M100D|L100D"; then
+        SELECTED_PPD="$PPD_DIR/ricoh-sp150.ppd"; PRINTER_NAME="Lenovo_LJ2268_LHPL"
     elif echo "$DEVICE_URI" | grep -qi "SP%20210SU\|SP210SU"; then
         SELECTED_PPD="$PPD_DIR/ricoh-sp210su.ppd"; PRINTER_NAME="Ricoh_SP_210SU_GDI"
     elif echo "$DEVICE_URI" | grep -qi "SP%20210\|SP210\|SP211\|SP212"; then

@@ -44,7 +44,7 @@ for q in "$TARGET_PRINTER" \
          Ricoh_SP_100_DDST Ricoh_SP_111_DDST \
          Ricoh_SP_150_LHPL Ricoh_SP_150_DDST \
          Ricoh_SP_200_DDST Ricoh_SP_210_DDST Ricoh_SP_210SU_GDI Ricoh_SP_230_DDST \
-         Ricoh_SP_310_DDST; do
+         Ricoh_SP_310_DDST Lenovo_LJ2268_LHPL; do
     if lpstat -p "$q" >/dev/null 2>&1; then
         run_root lpadmin -x "$q" 2>/dev/null || true
         echo "  [OK] Removed CUPS queue '$q'"

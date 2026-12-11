@@ -3,7 +3,7 @@
  *
  * Supports:
  *   - Ricoh SP 150 / SP 150w / SP 150SU / SP 150SUw
- *   - Lenovo M100D / L100D (compatible LHPL OEM engine)
+ *   - Lenovo LJ2268 / M100D / L100D (compatible LHPL OEM engine)
  *
  * Protocol Overview:
  *   Unlike Ricoh SP 100/111/200/210/310 which use Ricoh DDST bi-level stream

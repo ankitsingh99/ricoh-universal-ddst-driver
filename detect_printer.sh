@@ -6,7 +6,7 @@
 #
 # Protocols:
 #   - DDST (JBIG stream framing): SP 100, SP 110/111/112, SP 200, SP 210, SP 230, SP 310
-#   - LHPL (Command frame @sj/@sp/@ep): SP 150, SP 150SU, SP 150w, SP 150SUw
+#   - LHPL (Command frame @sj/@sp/@ep): SP 150, SP 150SU, SP 150w, SP 150SUw, Lenovo LJ2268/M100D/L100D
 #
 # SPDX-License-Identifier: MIT
 # ==============================================================================
@@ -51,8 +51,8 @@ query_cups_backend() {
     if [ -n "$backend" ]; then
         local out
         out=$("$backend" 2>/dev/null || true)
-        if echo "$out" | grep -qi "ricoh"; then
-            DETECTED_URI=$(echo "$out" | grep -i "ricoh" | head -n 1 | awk '{print $2}')
+        if echo "$out" | grep -qiE "ricoh|lenovo.*(LJ2268|M100D|L100D)"; then
+            DETECTED_URI=$(echo "$out" | grep -iE "ricoh|lenovo.*(LJ2268|M100D|L100D)" | head -n 1 | awk '{print $2}')
             DETECTED_SOURCE="CUPS USB Backend ($backend)"
             return 0
         fi
@@ -110,9 +110,9 @@ query_lpinfo() {
     if command -v lpinfo >/dev/null 2>&1; then
         local out=""
         if command -v perl >/dev/null 2>&1; then
-            out=$(perl -e 'alarm 2; exec @ARGV' lpinfo -v 2>/dev/null | grep -i "usb://RICOH" | head -n 1 || true)
+            out=$(perl -e 'alarm 2; exec @ARGV' lpinfo -v 2>/dev/null | grep -iE "usb://RICOH|usb://Lenovo/(LJ2268|M100D|L100D)" | head -n 1 || true)
         elif command -v timeout >/dev/null 2>&1; then
-            out=$(timeout 2 lpinfo -v 2>/dev/null | grep -i "usb://RICOH" | head -n 1 || true)
+            out=$(timeout 2 lpinfo -v 2>/dev/null | grep -iE "usb://RICOH|usb://Lenovo/(LJ2268|M100D|L100D)" | head -n 1 || true)
         fi
         if [ -n "$out" ]; then
             DETECTED_URI=$(echo "$out" | awk '{print $2}')
@@ -145,6 +145,12 @@ classify_model() {
         if echo "$uri" | grep -qi "SU"; then
             DETECTED_SCANNER="Supported (ricoh-scan / RtScan USB)"
         fi
+    elif echo "$uri" | grep -qiE "LJ2268|M100D|L100D"; then
+        DETECTED_MODEL="Lenovo LJ2268 / M100D / L100D (LHPL)"
+        DETECTED_PROTOCOL="LHPL"
+        DETECTED_FILTER="rastertoricohlhpl"
+        DETECTED_PPD="ppd/ricoh-sp150.ppd"
+        DETECTED_QUEUE="Lenovo_LJ2268_LHPL"
     elif echo "$uri" | grep -qi "SP%20100\|SP100\|SP-100"; then
         DETECTED_MODEL="Ricoh SP 100 Series"
         DETECTED_PROTOCOL="DDST"
