@@ -60,7 +60,8 @@ static void test_file_sink_commits_atomically_and_reads_raw_by_position(void)
            RICOH_RESULT_OK);
     assert(ops.write_output(ops.context, (const uint8_t *)"pixels", 6) ==
            RICOH_RESULT_OK);
-    assert(access(destination, F_OK) != 0);
+    fd = open(destination, O_RDONLY);
+    assert(fd < 0 && errno == ENOENT);
     assert(ops.commit(ops.context) == RICOH_RESULT_OK);
     assert(directory_entry_count(directory) == 1);
 
@@ -214,11 +215,11 @@ static void test_file_sink_preserves_existing_destination_until_commit(void)
     assert(ops.write_output(ops.context, (const uint8_t *)"final", 5) ==
            RICOH_RESULT_OK);
     assert(ops.commit(ops.context) == RICOH_RESULT_OK);
-    assert(stat(destination, &status) == 0);
-    assert((status.st_mode & 0777) == 0600);
 
     fd = open(destination, O_RDONLY);
     assert(fd >= 0);
+    assert(fstat(fd, &status) == 0);
+    assert((status.st_mode & 0777) == 0600);
     length = read(fd, result, sizeof(result));
     assert(length == 5);
     assert(memcmp(result, "final", 5) == 0);
