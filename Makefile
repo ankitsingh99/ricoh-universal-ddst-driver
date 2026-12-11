@@ -220,7 +220,7 @@ test-gdi:
 	@echo "Running Ricoh Binary GDI Unit Tests..."
 	$(CC) $(CFLAGS) -Igdi -o tests/test_unit_gdi tests/test_unit_gdi.c gdi/ricoh_gdi.c
 	./tests/test_unit_gdi
-	$(CC) $(CFLAGS) -Igdi $(CPPFLAGS) $(LDFLAGS) -ljbig -o tests/test_unit_gdi_jbig tests/test_unit_gdi_jbig.c gdi/ricoh_jbig.c
+	$(CC) $(CFLAGS) -Igdi $(CPPFLAGS) $(LDFLAGS) -o tests/test_unit_gdi_jbig tests/test_unit_gdi_jbig.c gdi/ricoh_jbig.c -ljbig
 	./tests/test_unit_gdi_jbig
 	@rm -f tests/test_unit_gdi tests/test_unit_gdi_jbig
 	@echo "All Ricoh Binary GDI tests PASSED (100% Framing & JBIG Verified)!"
