@@ -1336,9 +1336,19 @@ def scan_page():
 def api_scan():
     import base64
     payload = request.get_json() or {}
-    resolution = payload.get('resolution', '300')
-    mode = payload.get('mode', 'gray')
-    fmt = payload.get('format', 'png')
+    allowed_resolutions = {"300": "300", "600": "600"}
+    allowed_modes = {"gray": "gray", "color": "color"}
+    allowed_formats = {"png": "png", "svg": "svg", "pgm": "pgm"}
+
+    raw_res = str(payload.get('resolution', '300'))
+    raw_mode = str(payload.get('mode', 'gray')).lower()
+    raw_fmt = str(payload.get('format', 'png')).lower()
+
+    if raw_res not in allowed_resolutions or raw_mode not in allowed_modes or raw_fmt not in allowed_formats:
+        return {"status": "error", "message": "Invalid scan parameters."}, 400
+
+    resolution = allowed_resolutions[raw_res]
+    mode = allowed_modes[raw_mode]
 
     scan_bin = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ricoh-scan")
     temp_dir = tempfile.gettempdir()
