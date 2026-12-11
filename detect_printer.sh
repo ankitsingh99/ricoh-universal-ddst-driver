@@ -196,7 +196,7 @@ classify_model() {
         if echo "$uri" | grep -qi "SF"; then
             DETECTED_SCANNER="Supported (ricoh-scan / RtScan USB)"
         fi
-    elif echo "$uri" | grep -qi "SP%20200\|SP200\|SP201\|SP202\|SP204"; then
+    elif echo "$uri" | grep -qi "SP%20200\|SP200\|SP201\|SP202\|SP203\|SP204"; then
         DETECTED_MODEL="Ricoh SP 200 Series"
         DETECTED_PROTOCOL="DDST"
         DETECTED_FILTER="rastertoricohddst"

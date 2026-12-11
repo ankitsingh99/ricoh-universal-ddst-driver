@@ -15,7 +15,7 @@ Consumer and SMB Ricoh laser printers lack official Linux and BSD/macOS drivers 
 
 > [!IMPORTANT]
 > **Hardware Testing & Model Support Status**
-> - **Tested Hardware**: This driver has been physically tested and verified with the **Ricoh SP 200** printer, and LHPL support was extended to and verified on the **Lenovo LJ2268** (macOS Apple Silicon ARM64) by **Hongbin Yu ([@glamic](https://github.com/glamic))**.
+> - **Tested Hardware**: This driver has been physically tested and verified with the **Ricoh SP 200** printer, the **Ricoh SP 203SFNw** (macOS USB, verified by **[@o-sokhan](https://github.com/o-sokhan)**), and LHPL support was extended to and verified on the **Lenovo LJ2268** (macOS Apple Silicon ARM64) by **Hongbin Yu ([@glamic](https://github.com/glamic))**.
 > - **Extrapolated Models**: Support for other models (SP 100, SP 110/111/112, SP 150, SP 210, SP 230, and SP 310 series) has been **extrapolated** from DDST and LHPL protocol specifications and reverse-engineered packet captures, but has **not yet been physically tested on those individual models** by the maintainer.
 > - **Community Testing & Discussions**: If you use this driver with other Ricoh models and encounter any issues or errors, please [**Open a Discussion on GitHub**](https://github.com/ankitsingh99/ricoh-universal-ddst-driver/discussions) or submit an issue so we can help and refine compatibility.
 > - **Contributions**: Community contributions (hardware verification reports, USB packet captures, and pull requests) are warmly welcomed!
@@ -366,7 +366,8 @@ For the complete in-depth engineering specification, protocol breakdown, and seq
 1. **Universal Multi-Model Engine**: A single high-performance C filter handles all Ricoh monochrome laser families (SP 100 through SP 3710) using dynamic PPD parameterization.
 2. **ITU-T T.82 JBIG1 Bi-Level Compression**: Employs `libjbig` with options `0x48` and order `0x03` to stream high-density binary stripes directly to the laser print engine.
 3. **Hardware-Accelerated Dot Counting**: Utilizes `__builtin_popcountll` 64-bit CPU intrinsics to calculate per-page `@PJL SET DOTCOUNT=...` values across rasters with zero throughput bottleneck.
-4. **Resilient Network Spooling**: Uses `retry-current-job` error policies and persistent mDNS LaunchAgents/Avahi services to allow 24/7 mobile print discovery and offline job retention until USB reconnect.
+4. **macOS Imageable-Area Margin Alignment & OOM Safety**: Automatically pads macOS `cgpdftoraster` `ImagingBoundingBox` rasters to full-page dimensions (`pad_to_page`) to prevent top/left margin clipping, supports A4, Letter, Legal, A5, A6, JIS B5, and Executive paper sizes on DDST models, and aborts cleanly on JBIG allocation failures.
+5. **Resilient Network Spooling**: Uses `retry-current-job` error policies and persistent mDNS LaunchAgents/Avahi services to allow 24/7 mobile print discovery and offline job retention until USB reconnect.
 
 ---
 
