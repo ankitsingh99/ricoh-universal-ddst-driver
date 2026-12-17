@@ -7,6 +7,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <assert.h>
+#include <unistd.h>
+#include <cups/raster.h>
 
 typedef struct {
     unsigned char* data;
@@ -24,6 +26,7 @@ void jbig_buf_cb(unsigned char* d, size_t n, void* arg);
 void lhpl_xor_checksum(unsigned char* buf, size_t len);
 void write_lhpl_sj(int copies);
 void write_lhpl_sp(unsigned width, unsigned height, unsigned resolution,
+                   unsigned page_width_01mm, unsigned page_height_01mm,
                    const unsigned char* jbig_data, size_t jbig_len);
 void write_lhpl_ep(void);
 void write_job_header(int copies, unsigned dpi, const char* user, const char* title);
@@ -62,7 +65,8 @@ int main(int argc, char* argv[])
 
     /* Test 3: write_lhpl_sj / sp / ep output generation */
     write_lhpl_sj(1);
-    write_lhpl_sp(5120, 6820, 600, test_data, sizeof(test_data));
+    write_lhpl_sp(5120, 6820, 600, 2100, 2970, test_data, sizeof(test_data));
+    write_lhpl_sp(5120, 4960, 600, 1480, 2100, test_data, sizeof(test_data));
     write_lhpl_ep();
 
     /* Test 4: write_job_header fallback with null time */
@@ -109,6 +113,44 @@ int main(int argc, char* argv[])
         char* argv_gray[] = { "rastertoricohlhpl", "1", "user", "Title", "1", "", gray_ras };
         rc = driver_main_lhpl(7, argv_gray);
         assert(rc == 0);
+
+        /* Test A4, A5 (centering shift), Letter, and Legal page size branches */
+        const char* sizes[] = { "A4", "A5", "Letter", "Legal" };
+        const unsigned dims[4][2] = { {420, 595}, {420, 595}, {612, 792}, {612, 1008} };
+        for (int s = 0; s < 4; s++) {
+            char tmp_path[] = "/tmp/lhpl_size_XXXXXX";
+            int tfd = mkstemp(tmp_path);
+            assert(tfd >= 0);
+            cups_raster_t* out_ras = cupsRasterOpen(tfd, CUPS_RASTER_WRITE);
+            assert(out_ras != NULL);
+            cups_page_header2_t ph;
+            memset(&ph, 0, sizeof(ph));
+            snprintf(ph.cupsPageSizeName, sizeof(ph.cupsPageSizeName), "%s", sizes[s]);
+            ph.PageSize[0] = (s == 0) ? 595 : dims[s][0];
+            ph.PageSize[1] = (s == 0) ? 842 : dims[s][1];
+            ph.cupsPageSize[0] = (float)ph.PageSize[0];
+            ph.cupsPageSize[1] = (float)ph.PageSize[1];
+            ph.HWResolution[0] = 600;
+            ph.HWResolution[1] = 600;
+            ph.cupsWidth = 64;
+            ph.cupsHeight = 8;
+            ph.cupsBitsPerPixel = 1;
+            ph.cupsBytesPerLine = 8;
+            ph.cupsColorSpace = CUPS_CSPACE_K;
+            assert(cupsRasterWriteHeader2(out_ras, &ph) != 0);
+            unsigned char row[8];
+            memset(row, 0xAA, sizeof(row));
+            for (unsigned r = 0; r < ph.cupsHeight; r++) {
+                assert(cupsRasterWritePixels(out_ras, row, sizeof(row)) == sizeof(row));
+            }
+            cupsRasterClose(out_ras);
+            close(tfd);
+
+            char* argv_sz[] = { "rastertoricohlhpl", "1", "user", "Title", "1", "", tmp_path };
+            rc = driver_main_lhpl(7, argv_sz);
+            assert(rc == 0);
+            unlink(tmp_path);
+        }
     }
 
     printf("[PASS] All rastertoricohlhpl unit & error injection tests succeeded.\n");

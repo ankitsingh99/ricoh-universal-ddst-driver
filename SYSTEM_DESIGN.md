@@ -271,7 +271,7 @@ The Ricoh SP 150 series and compatible OEM engines (e.g. Lenovo LJ2268, M100D, L
 2. **64-Byte Binary Packet Framing**:
    Every command is framed in a fixed 64-byte packet terminated by a 1-byte XOR checksum over bytes 0..62:
    - **`@sj` (Start Job)**: Prefix `\x1bLH@sj\x01\x00`, 16-bit little-endian copies count at offset 8, byte 63 checksum.
-   - **`@sp` (Start Page)**: Prefix `\x1bLH@sp\x02\x01`, contains 32-bit LE width (5120), height (6978 including 128 top pad scanlines), uncompressed size in bytes, compressed JBIG length, 16-bit LE resolution (600 DPI) at byte 42, and paper dimensions $210.0\,\text{mm} \times 297.0\,\text{mm}$ in 0.1 mm units (`0x0834`, `0x0b9a`).
+   - **`@sp` (Start Page)**: Prefix `\x1bLH@sp\x02\x01`, contains 32-bit LE width (5120), height (6978 including 128 top pad scanlines), uncompressed size in bytes, compressed JBIG length, 16-bit LE resolution (600 DPI) at byte 42, and dynamic physical paper dimensions in 0.1 mm units at bytes 44–47 (e.g. A4 `2100 x 2970`, A5 `1480 x 2100`, Letter `2159 x 2794`, Legal `2159 x 3556`). Narrower media than A4 is horizontally shifted right by half the width difference to prevent left-edge clipping.
    - **`@ep` (End Page)**: Prefix `\x1bLH@ep`, byte 63 checksum.
 
 3. **Pristine JBIG-KIT T.85 Encoding**:

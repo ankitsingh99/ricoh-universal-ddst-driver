@@ -116,8 +116,10 @@ query_linux_sysfs() {
                 vid=$(cat "$dev/idVendor" 2>/dev/null || true)
                 local prod
                 prod=$(cat "$dev/product" 2>/dev/null || true)
-                if [ "$vid" = "05ca" ] || echo "$prod" | grep -qiE "$KNOWN_OEM_REGEX"; then
-                    if echo "$prod" | grep -qiE "$LENOVO_LHPL_REGEX"; then
+                local pid=""
+                [ -f "$dev/idProduct" ] && pid=$(cat "$dev/idProduct" 2>/dev/null || true)
+                if [ "$vid" = "05ca" ] || ([ "$vid" = "17ef" ] && [ "$pid" = "5439" ]) || echo "$prod" | grep -qiE "$KNOWN_OEM_REGEX"; then
+                    if ([ "$vid" = "17ef" ] && [ "$pid" = "5439" ]) || echo "$prod" | grep -qiE "$LENOVO_LHPL_REGEX"; then
                         DETECTED_URI="usb://Lenovo/$(echo "$prod" | sed 's/ /%20/g')"
                     else
                         DETECTED_URI="usb://RICOH/$(echo "$prod" | sed 's/ /%20/g')"

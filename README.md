@@ -15,7 +15,7 @@ Consumer and SMB Ricoh laser printers lack official Linux and BSD/macOS drivers 
 
 > [!IMPORTANT]
 > **Hardware Testing & Model Support Status**
-> - **Tested Hardware**: This driver has been physically tested and verified with the **Ricoh SP 200** printer, the **Ricoh SP 203SFNw** (macOS USB, verified by **[@o-sokhan](https://github.com/o-sokhan)**), and LHPL support was extended to and verified on the **Lenovo LJ2268** (macOS Apple Silicon ARM64) by **Hongbin Yu ([@glamic](https://github.com/glamic))**.
+> - **Tested Hardware**: This driver has been physically tested and verified with the **Ricoh SP 200** printer, the **Ricoh SP 203SFNw** (macOS USB, verified by **[@o-sokhan](https://github.com/o-sokhan)**), and LHPL support was extended to and verified on the **Lenovo LJ2268** on **macOS Apple Silicon (ARM64)** by **Hongbin Yu ([@glamic](https://github.com/glamic))** and on **Linux (Ubuntu 26.04 x86_64, CUPS 2.4.16, A4 & A5)** by **Keith Leong ([@keithubyte](https://github.com/keithubyte))**.
 > - **Extrapolated Models**: Support for other models (SP 100, SP 110/111/112, SP 150, SP 210, SP 230, and SP 310 series) has been **extrapolated** from DDST and LHPL protocol specifications and reverse-engineered packet captures, but has **not yet been physically tested on those individual models** by the maintainer.
 > - **Community Testing & Discussions**: If you use this driver with other Ricoh models and encounter any issues or errors, please [**Open a Discussion on GitHub**](https://github.com/ankitsingh99/ricoh-universal-ddst-driver/discussions) or submit an issue so we can help and refine compatibility.
 > - **Contributions**: Community contributions (hardware verification reports, USB packet captures, and pull requests) are warmly welcomed!
@@ -37,7 +37,7 @@ Consumer and SMB Ricoh laser printers lack official Linux and BSD/macOS drivers 
 | **Ricoh SP 210SU MFP** | SP 210SU, SP 212SU, SP 212SF | **Binary GDI / DDST** | `rastertoricohgdi` & `ricoh-scan` | [`ppd/ricoh-sp210su.ppd`](ppd/ricoh-sp210su.ppd) | 600 DPI | Binary GDI Framing + Flatbed Scanner |
 | **Ricoh SP 230 Series** | SP 230DNw, SP 230SFNw | **DDST v1** | `rastertoricohddst` | [`ppd/ricoh-sp230.ppd`](ppd/ricoh-sp230.ppd) | 1200x600 DPI | Hardware Auto Duplex |
 | **Ricoh SP 310 / 325 / 3710** | SP 310DN, SP 311DN/SFN, SP 325, SP 3710 | **DDST v1** | `rastertoricohddst` | [`ppd/ricoh-sp310.ppd`](ppd/ricoh-sp310.ppd) | 1200x600 DPI | Auto Duplex + Multi-Tray |
-| **Lenovo OEM Clones** | Lenovo LJ2268, LJ2208, M7208, M7268, M100D, L100D | **LHPL** | `rastertoricohlhpl` | [`ppd/ricoh-sp150.ppd`](ppd/ricoh-sp150.ppd) | 600 DPI | Compatible LHPL engine (LJ2268 verified on macOS ARM64) |
+| **Lenovo OEM Clones** | Lenovo LJ2268, LJ2208, M7208, M7268, M100D, L100D | **LHPL** | `rastertoricohlhpl` | [`ppd/ricoh-sp150.ppd`](ppd/ricoh-sp150.ppd) | 600 DPI | Compatible LHPL engine (LJ2268 verified on macOS ARM64 & Ubuntu Linux; A4 & A5) |
 | **Generic OEM Clones** | Equivalent Gestetner, Lanier, Savin, Nashuatec, Rex-Rotary, NRG, Infotec models | DDST / LHPL | Matching Filter | Matching PPD | Match Base | Auto-detected via IEEE 1284 Device ID |
 
 ---
@@ -330,6 +330,10 @@ cancel -a
   sudo launchctl kickstart -k system/org.cups.cupsd
   ```
 
+### 5. USB Jobs Stall or Fail with `usb ... error -71` on Linux (USB Hubs)
+- **Cause**: On Linux, connecting LHPL/DDST printers (such as the Lenovo LJ2268 `17ef:5439`) through an unpowered or intermediate USB hub can cause bulk transfer stalls (`error -71`) mid-job.
+- **Solution**: Connect the printer **directly to a host USB port** without an intermediate USB hub.
+
 ---
 
 ## Architecture & Technical Protocol
@@ -467,6 +471,7 @@ This project is built upon the collaborative work and reverse-engineering contri
 - **[Markus Kuhn](https://www.cl.cam.ac.uk/~mgk25/jbigkit/)**: Author of `jbigkit` (`libjbig`), the open-source ITU-T T.82 JBIG1 bi-level image compression library used to encode the raster streams.
 - **[Oleh Sokhan (@o-sokhan)](https://github.com/o-sokhan)**: Contributed macOS `cgpdftoraster` imageable-area margin padding (`pad_to_page`, verified on Ricoh SP 203SFNw), JBIG OOM job abort handling, legacy SP 200 PPD naming collision fix, and A5/A6/JIS B5/Executive paper size support.
 - **[Hongbin Yu (@glamic)](https://github.com/glamic)**: Extended and verified native LHPL support on the Lenovo LJ2268 (macOS Apple Silicon ARM64).
+- **[Keith Leong (@keithubyte)](https://github.com/keithubyte)**: Verified Lenovo LJ2268 on Linux (Ubuntu 26.04 x86_64) and contributed the `rastertoricohlhpl` A5 physical page size & centering patch ([#9](https://github.com/ankitsingh99/ricoh-universal-ddst-driver/issues/9)).
 - **[Maxim (@maxrys)](https://github.com/maxrys)**: Reported Ricoh SP 150SU compatibility and contributed the legacy official macOS `.app` filter workaround (`RICOH_SP_150{,w,SU,SUw}Filter`).
 - **The CUPS & OpenPrinting Teams**: For developing and maintaining the open-source printing standards for macOS and Linux.
 
