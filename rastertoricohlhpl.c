@@ -31,6 +31,7 @@
 
 #define LHPL_CMD_SIZE        64
 #define LHPL_PAGE_WIDTH      5120   /* Standard printable raster width at 600 DPI */
+#define LHPL_REF_WIDTH_01MM  2100   /* A4 paper width in 0.1 mm units */
 #define LHPL_TOP_PAD_ROWS    128    /* Blank padding rows required by LHPL engine */
 #define LHPL_STRIPE_HEIGHT   128    /* L0 stripe height for JBIG T.85 */
 
@@ -130,6 +131,7 @@ STATIC void write_lhpl_sj(int copies)
 
 /* Write LHPL @sp (Start Page) frame header (64 bytes) followed by JBIG stream */
 STATIC void write_lhpl_sp(unsigned width, unsigned height, unsigned resolution,
+                          unsigned page_width_01mm, unsigned page_height_01mm,
                           const unsigned char* jbig_data, size_t jbig_len)
 {
     unsigned char hdr[LHPL_CMD_SIZE];
@@ -179,9 +181,11 @@ STATIC void write_lhpl_sp(unsigned width, unsigned height, unsigned resolution,
     hdr[42] = (unsigned char)(resolution & 0xff);
     hdr[43] = (unsigned char)((resolution >> 8) & 0xff);
 
-    /* Engine constants in 0.1mm units: 0x0834 (2100 = 210mm), 0x0b9a (2970 = 297mm) */
-    hdr[44] = 0x34; hdr[45] = 0x08;
-    hdr[46] = 0x9a; hdr[47] = 0x0b;
+    /* Physical page size in 0.1mm units, little-endian (A4: 2100 x 2970) */
+    hdr[44] = (unsigned char)(page_width_01mm & 0xff);
+    hdr[45] = (unsigned char)((page_width_01mm >> 8) & 0xff);
+    hdr[46] = (unsigned char)(page_height_01mm & 0xff);
+    hdr[47] = (unsigned char)((page_height_01mm >> 8) & 0xff);
 
     lhpl_xor_checksum(hdr, sizeof(hdr));
 
@@ -283,6 +287,34 @@ int main(int argc, char* argv[])
         unsigned cspace = hdr.cupsColorSpace;
         unsigned dpi = (hdr.HWResolution[0] >= 1200) ? 1200 : 600;
         unsigned stride_in = hdr.cupsBytesPerLine;
+        float page_w_pt = (hdr.cupsPageSize[0] > 0) ? hdr.cupsPageSize[0] : (float)hdr.PageSize[0];
+        float page_h_pt = (hdr.cupsPageSize[1] > 0) ? hdr.cupsPageSize[1] : (float)hdr.PageSize[1];
+        unsigned page_w_01mm = (unsigned)(page_w_pt * 254.0f / 72.0f + 0.5f);
+        unsigned page_h_01mm = (unsigned)(page_h_pt * 254.0f / 72.0f + 0.5f);
+        /* Use exact engine values for common standard sizes (PPD dimensions are
+         * rounded to whole points, so a naive conversion gives 2099 instead of 2100). */
+        if (page_h_pt >= page_w_pt) {
+            if (strcmp(hdr.cupsPageSizeName, "A4") == 0) {
+                page_w_01mm = 2100; page_h_01mm = 2970;
+            } else if (strcmp(hdr.cupsPageSizeName, "A5") == 0) {
+                page_w_01mm = 1480; page_h_01mm = 2100;
+            } else if (strcmp(hdr.cupsPageSizeName, "Letter") == 0) {
+                page_w_01mm = 2159; page_h_01mm = 2794;
+            } else if (strcmp(hdr.cupsPageSizeName, "Legal") == 0) {
+                page_w_01mm = 2159; page_h_01mm = 3556;
+            }
+        }
+        if (page_w_01mm == 0) page_w_01mm = 2100;
+        if (page_h_01mm == 0) page_h_01mm = 2970;
+
+        /* The engine feeds narrower paper centered on the A4-width path.
+         * Shift the image right by half the width difference so that the
+         * left edge of the page content lines up with the paper. */
+        unsigned left_shift_bytes = 0;
+        if (page_w_01mm < LHPL_REF_WIDTH_01MM) {
+            double shift_px = (double)(LHPL_REF_WIDTH_01MM - page_w_01mm) / 2.0 * dpi / 254.0;
+            left_shift_bytes = (unsigned)((shift_px + 4.0) / 8.0);
+        }
 
         if (cups_w == 0 || cups_h == 0) continue;
 
@@ -294,6 +326,14 @@ int main(int argc, char* argv[])
 
         unsigned out_w = (cups_w > LHPL_PAGE_WIDTH) ? cups_w : LHPL_PAGE_WIDTH;
         unsigned out_bpl = (out_w + 7) / 8;
+        if (left_shift_bytes >= out_bpl) {
+            left_shift_bytes = 0;
+        }
+        unsigned max_copy_bytes = out_bpl - left_shift_bytes;
+        unsigned max_copy_px = max_copy_bytes * 8;
+        if (cups_w < max_copy_px) {
+            max_copy_px = cups_w;
+        }
         unsigned total_h = cups_h + LHPL_TOP_PAD_ROWS;
 
         size_t total_buf_size = (size_t)total_h * out_bpl;
@@ -322,13 +362,13 @@ int main(int argc, char* argv[])
                 break;
             }
 
-            unsigned char* dst_line = page_buf + (size_t)(LHPL_TOP_PAD_ROWS + y) * out_bpl;
+            unsigned char* dst_line = page_buf + (size_t)(LHPL_TOP_PAD_ROWS + y) * out_bpl + left_shift_bytes;
 
             if (bpp == 1) {
                 /* 1-bit packed raster: copy up to cups_w bits */
                 unsigned copy_bytes = (cups_w + 7) / 8;
                 if (copy_bytes > stride_in) copy_bytes = stride_in;
-                if (copy_bytes > out_bpl) copy_bytes = out_bpl;
+                if (copy_bytes > max_copy_bytes) copy_bytes = max_copy_bytes;
 
                 if (is_cspace_k) {
                     /* In K color space 1=black, matches hardware polarity */
@@ -341,7 +381,7 @@ int main(int argc, char* argv[])
                 }
             } else if (bpp == 8) {
                 /* 8-bit grayscale: Bayer 8x8 ordered dither */
-                for (unsigned x = 0; x < cups_w; x++) {
+                for (unsigned x = 0; x < max_copy_px; x++) {
                     unsigned char px = row_in[x];
                     unsigned char threshold = bayer8x8[y & 7][x & 7];
                     int is_black = is_cspace_k ? (px > threshold) : ((255 - px) > threshold);
@@ -352,7 +392,7 @@ int main(int argc, char* argv[])
             } else {
                 /* 24-bit/32-bit RGB(A): convert to luminance then dither */
                 unsigned bpp_step = bpp / 8;
-                for (unsigned x = 0; x < cups_w; x++) {
+                for (unsigned x = 0; x < max_copy_px; x++) {
                     unsigned r = row_in[x * bpp_step];
                     unsigned g = row_in[x * bpp_step + 1];
                     unsigned b_val = row_in[x * bpp_step + 2];
@@ -409,7 +449,7 @@ int main(int argc, char* argv[])
         }
 
         /* Write LHPL @sp (Start Page) frame and JBIG stream */
-        write_lhpl_sp(out_w, total_h, dpi, jbig_buf.data, jbig_buf.size);
+        write_lhpl_sp(out_w, total_h, dpi, page_w_01mm, page_h_01mm, jbig_buf.data, jbig_buf.size);
         free(jbig_buf.data);
 
         /* Write LHPL @ep (End Page) frame */
