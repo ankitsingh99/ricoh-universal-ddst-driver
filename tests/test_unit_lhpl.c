@@ -135,6 +135,8 @@ int main(int argc, char* argv[])
             ph.cupsWidth = 64;
             ph.cupsHeight = 8;
             ph.cupsBitsPerPixel = 1;
+            ph.cupsBitsPerColor = 1;
+            ph.cupsNumColors = 1;
             ph.cupsBytesPerLine = 8;
             ph.cupsColorSpace = CUPS_CSPACE_K;
             assert(cupsRasterWriteHeader2(out_ras, &ph) != 0);
