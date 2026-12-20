@@ -11,24 +11,43 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-if [ "${1:-}" = "--detect" ]; then
-    "$SCRIPT_DIR/detect_printer.sh"
-    exit 0
-fi
+DRY_RUN=0
+ENABLE_SHARE=0
+ALLOW_PLACEHOLDER=0
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --detect)
+            "$SCRIPT_DIR/detect_printer.sh"
+            exit 0
+            ;;
+        --dry-run) DRY_RUN=1 ;;
+        --share) ENABLE_SHARE=1 ;;
+        --no-share) ENABLE_SHARE=0 ;;
+        --allow-placeholder) ALLOW_PLACEHOLDER=1 ;;
+        --help|-h)
+            echo "Usage: $(basename "$0") [--detect] [--dry-run] [--share|--no-share] [--allow-placeholder]"
+            exit 0
+            ;;
+        *)
+            echo "Unknown option: $1"
+            exit 1
+            ;;
+    esac
+    shift
+done
 
 DEFAULT_PRINTER_NAME="Ricoh_SP_200_DDST"
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OS="$(uname -s)"
 ARCH="$(uname -m)"
 
 echo "========================================================"
 echo "  Ricoh Universal DDST/GDI/LHPL Driver Suite Installer"
-echo "  Detected OS: $OS ($ARCH)"
+echo "  Detected OS: $OS ($ARCH)$( [ "$DRY_RUN" -eq 1 ] && echo ' [DRY RUN]' || true )"
 echo "========================================================"
 
 # Determine privilege escalation method (root, sudo, or doas)
 ROOT_CMD=""
-if [ "$(id -u)" -ne 0 ]; then
+if [ "$DRY_RUN" -eq 0 ] && [ "$(id -u)" -ne 0 ]; then
     if command -v sudo >/dev/null 2>&1; then
         ROOT_CMD="sudo"
     elif command -v doas >/dev/null 2>&1; then
@@ -40,15 +59,19 @@ if [ "$(id -u)" -ne 0 ]; then
 fi
 
 run_root() {
+    if [ "$DRY_RUN" -eq 1 ]; then
+        echo "  [DRY-RUN] $*"
+        return 0
+    fi
     if [ -n "$ROOT_CMD" ]; then
-        $ROOT_CMD "$@"
+        "$ROOT_CMD" "$@"
     else
         "$@"
     fi
 }
 
 require_elevated() {
-    if [ "$(id -u)" -ne 0 ] && [ -n "$ROOT_CMD" ]; then
+    if [ "$DRY_RUN" -eq 0 ] && [ "$(id -u)" -ne 0 ] && [ -n "$ROOT_CMD" ]; then
         echo ""
         echo "[*] Requesting superuser permissions for system installation..."
         if [ "$ROOT_CMD" = "sudo" ]; then
@@ -63,6 +86,9 @@ require_elevated() {
 echo ""
 echo "[1/5] Checking and installing dependencies..."
 
+if [ "$DRY_RUN" -eq 1 ]; then
+    echo "  [DRY-RUN] Skipping package manager dependency installation."
+else
 case "$OS" in
     Darwin)
         if command -v brew >/dev/null 2>&1; then
@@ -168,6 +194,7 @@ case "$OS" in
         echo "  [*] Unix/POSIX environment: $OS"
         ;;
 esac
+fi
 
 # ------------------------------------------------------------------------------
 # 2. CUPS Paths & Compiler Flag Detection
@@ -245,22 +272,26 @@ echo ""
 echo "[3/5] Compiling universal driver binaries..."
 cd "$SCRIPT_DIR"
 
-# shellcheck disable=SC2086
-$COMPILER $CFLAGS $CPPFLAGS $LDFLAGS -o rastertoricohddst rastertoricohddst.c $LIBS
-# shellcheck disable=SC2086
-$COMPILER $CFLAGS $CPPFLAGS $LDFLAGS -o rastertoricohjbig rastertoricohjbig.c $LIBS
-# shellcheck disable=SC2086
-$COMPILER $CFLAGS $CPPFLAGS -Ijbig $LDFLAGS -o rastertoricohlhpl rastertoricohlhpl.c jbig/jbig85.c jbig/jbig_ar.c $LIBS
-# shellcheck disable=SC2086
-$COMPILER $CFLAGS $CPPFLAGS -Igdi $LDFLAGS -o rastertoricohgdi rastertoricohgdi.c gdi/ricoh_gdi.c gdi/ricoh_jbig.c $LIBS
+if [ "$DRY_RUN" -eq 1 ]; then
+    echo "  [DRY-RUN] Would compile rastertoricohddst, rastertoricohjbig, rastertoricohlhpl, rastertoricohgdi, and scanner (if libusb present)"
+else
+    # shellcheck disable=SC2086
+    $COMPILER $CFLAGS $CPPFLAGS $LDFLAGS -o rastertoricohddst rastertoricohddst.c $LIBS
+    # shellcheck disable=SC2086
+    $COMPILER $CFLAGS $CPPFLAGS $LDFLAGS -o rastertoricohjbig rastertoricohjbig.c $LIBS
+    # shellcheck disable=SC2086
+    $COMPILER $CFLAGS $CPPFLAGS -Ijbig $LDFLAGS -o rastertoricohlhpl rastertoricohlhpl.c jbig/jbig85.c jbig/jbig_ar.c $LIBS
+    # shellcheck disable=SC2086
+    $COMPILER $CFLAGS $CPPFLAGS -Igdi $LDFLAGS -o rastertoricohgdi rastertoricohgdi.c gdi/ricoh_gdi.c gdi/ricoh_jbig.c $LIBS
 
-echo "  [OK] Compiled rastertoricohddst"
-echo "  [OK] Compiled rastertoricohjbig"
-echo "  [OK] Compiled rastertoricohlhpl"
-echo "  [OK] Compiled rastertoricohgdi"
+    echo "  [OK] Compiled rastertoricohddst"
+    echo "  [OK] Compiled rastertoricohjbig"
+    echo "  [OK] Compiled rastertoricohlhpl"
+    echo "  [OK] Compiled rastertoricohgdi"
 
-# Optionally compile scanner library & CLI utility if libusb is detected
-make scanner 2>/dev/null || true
+    # Optionally compile scanner library & CLI utility if libusb is detected
+    make scanner || echo "  [WARN] Scanner build skipped or failed (install libusb-1.0 to enable ricoh-scan)."
+fi
 
 # ------------------------------------------------------------------------------
 # 4. Install Filter Binaries and PPD Library
@@ -285,8 +316,12 @@ if [ "$OS" = "Darwin" ]; then
     for ppd in "$SCRIPT_DIR"/ppd/*.ppd; do
         if [ -f "$ppd" ]; then
             target="$PPD_DIR/$(basename "$ppd")"
-            sed "s|application/vnd.cups-raster 0 rastertoricohddst|application/vnd.cups-raster 0 $FILTER_DIR/rastertoricohddst|g; s|application/vnd.cups-raster 0 rastertoricohjbig|application/vnd.cups-raster 0 $FILTER_DIR/rastertoricohjbig|g; s|application/vnd.cups-raster 0 rastertoricohlhpl|application/vnd.cups-raster 0 $FILTER_DIR/rastertoricohlhpl|g; s|application/vnd.cups-raster 0 rastertoricohgdi|application/vnd.cups-raster 0 $FILTER_DIR/rastertoricohgdi|g" "$ppd" | run_root tee "$target" >/dev/null
-            run_root chmod 644 "$target"
+            if [ "$DRY_RUN" -eq 1 ]; then
+                echo "  [DRY-RUN] install patched PPD $target"
+            else
+                sed "s|application/vnd.cups-raster 0 rastertoricohddst|application/vnd.cups-raster 0 $FILTER_DIR/rastertoricohddst|g; s|application/vnd.cups-raster 0 rastertoricohjbig|application/vnd.cups-raster 0 $FILTER_DIR/rastertoricohjbig|g; s|application/vnd.cups-raster 0 rastertoricohlhpl|application/vnd.cups-raster 0 $FILTER_DIR/rastertoricohlhpl|g; s|application/vnd.cups-raster 0 rastertoricohgdi|application/vnd.cups-raster 0 $FILTER_DIR/rastertoricohgdi|g" "$ppd" | run_root tee "$target" >/dev/null
+                run_root chmod 644 "$target"
+            fi
         fi
     done
     run_root chown -R root:wheel /Library/Printers/Ricoh 2>/dev/null || true
@@ -298,6 +333,23 @@ else
             run_root install -m 644 "$ppd" "$PPD_DIR/"
         fi
     done
+fi
+
+if [ "$DRY_RUN" -eq 0 ]; then
+    run_root mkdir -p /var/lib/ricoh-driver
+    MANIFEST_TMP="$(mktemp)"
+    {
+        echo "$FILTER_DIR/rastertoricohddst"
+        echo "$FILTER_DIR/rastertoricohjbig"
+        echo "$FILTER_DIR/rastertoricohlhpl"
+        echo "$FILTER_DIR/rastertoricohgdi"
+        [ -f "ricoh-scan" ] && echo "/usr/local/bin/ricoh-scan"
+        for ppd in "$SCRIPT_DIR"/ppd/*.ppd; do
+            [ -f "$ppd" ] && echo "$PPD_DIR/$(basename "$ppd")"
+        done
+    } > "$MANIFEST_TMP"
+    run_root install -m 644 "$MANIFEST_TMP" /var/lib/ricoh-driver/manifest
+    rm -f "$MANIFEST_TMP"
 fi
 
 echo "  [OK] Filter binaries installed in: $FILTER_DIR"
@@ -376,21 +428,28 @@ if [ -n "$DEVICE_URI" ]; then
         SELECTED_PPD="$PPD_DIR/ricoh-sp310.ppd"; PRINTER_NAME="Ricoh_SP_310_DDST"
     fi
 else
-    echo "  [*] Note: Supported Ricoh/Lenovo/OEM printer not detected on USB right now."
-    echo "      If your printer IS connected and unsupported, run './detect_printer.sh --report'"
-    echo "      to generate a pre-filled GitHub issue with your device ID and CUPS logs."
-    echo "      Using default placeholder URI: usb://RICOH/SP%20200%20DDST"
+    echo "  [*] Note: No verified/supported Ricoh/Lenovo/OEM printer detected on USB right now."
+    echo "      Run './detect_printer.sh --report' if your printer is connected and unrecognized."
+    if [ "$ALLOW_PLACEHOLDER" -ne 1 ]; then
+        echo "  [OK] Filters and PPDs installed without creating a placeholder queue."
+        echo "       Pass --allow-placeholder to create a default Ricoh_SP_200_DDST queue,"
+        echo "       or add your printer via System Settings / http://localhost:631."
+        exit 0
+    fi
+    echo "      (--allow-placeholder set) Using placeholder URI: usb://RICOH/SP%20200%20DDST"
     DEVICE_URI="usb://RICOH/SP%20200%20DDST"
 fi
 
-echo "Registering printer queue '$PRINTER_NAME' with PPD: $(basename "$SELECTED_PPD")..."
-run_root lpadmin -x "$PRINTER_NAME" 2>/dev/null || true
+SHARED_OPT="false"
+[ "$ENABLE_SHARE" -eq 1 ] && SHARED_OPT="true"
+
+echo "Registering/updating printer queue '$PRINTER_NAME' (shared=$SHARED_OPT) with PPD: $(basename "$SELECTED_PPD")..."
 run_root lpadmin -p "$PRINTER_NAME" -v "$DEVICE_URI" -P "$SELECTED_PPD" -E
-run_root lpadmin -p "$PRINTER_NAME" -o printer-is-shared=true -o printer-error-policy=retry-current-job 2>/dev/null || true
+run_root lpadmin -p "$PRINTER_NAME" -o "printer-is-shared=$SHARED_OPT" -o printer-error-policy=retry-current-job 2>/dev/null || true
 run_root cupsenable "$PRINTER_NAME" 2>/dev/null || true
 run_root cupsaccept "$PRINTER_NAME" 2>/dev/null || true
 
-echo "  [OK] Printer '$PRINTER_NAME' registered, shared, and enabled."
+echo "  [OK] Printer '$PRINTER_NAME' registered and enabled (printer-is-shared=$SHARED_OPT)."
 
 # Check printer queue status
 lpstat -p "$PRINTER_NAME" -l 2>/dev/null || true

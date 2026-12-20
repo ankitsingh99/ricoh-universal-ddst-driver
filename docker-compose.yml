@@ -1,0 +1,24 @@
+services:
+  ricoh-cups:
+    build: .
+    container_name: ricoh-cups-server
+    restart: unless-stopped
+    # Safe loopback-only default. To opt into LAN exposure, set CUPS_BIND=0.0.0.0
+    # and CUPS_PUBLISH=0.0.0.0:631 in your local .env file on a trusted private LAN.
+    ports:
+      - "${CUPS_PUBLISH:-127.0.0.1:631}:631"
+    environment:
+      - CUPS_BIND=${CUPS_BIND:-127.0.0.1}
+      - CUPS_ADMIN_PASSWORD=${CUPS_ADMIN_PASSWORD:-}
+    volumes:
+      - ricoh_cups_spool:/var/spool/cups
+      - ricoh_cups_etc:/etc/cups
+    # Uncomment only for dedicated USB print-server hardware (Raspberry Pi / SBC):
+    # devices:
+    #   - /dev/bus/usb:/dev/bus/usb
+    mem_limit: 256m
+    cpus: 1.0
+
+volumes:
+  ricoh_cups_spool:
+  ricoh_cups_etc:

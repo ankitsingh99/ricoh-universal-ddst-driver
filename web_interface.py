@@ -10,18 +10,62 @@ import io
 import time
 import json
 import re
+import hmac
+import secrets
 import socket
 import subprocess
 import tempfile
-import cups
+import base64
+try:
+    import cups
+except ImportError:
+    cups = None
 from datetime import datetime
-from flask import Flask, render_template_string, request, redirect, url_for, flash, Response
+from flask import Flask, render_template_string, request, redirect, url_for, flash, Response, session, jsonify
+from markupsafe import escape
 from werkzeug.utils import secure_filename
 import qrcode
 import qrcode.image.svg
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("FLASK_SECRET_KEY", "ricoh-cups-mgmt-2026")
+app.secret_key = os.environ.get("FLASK_SECRET_KEY") or secrets.token_hex(32)
+app.config["MAX_CONTENT_LENGTH"] = int(os.environ.get("RICOH_MAX_UPLOAD_BYTES", str(50 * 1024 * 1024)))
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+
+REGISTRY_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "registry", "devices.json")
+ALLOWED_MEDIA = {"A4", "Letter", "Legal", "A5", "A6", "JISB5", "Executive"}
+ALLOWED_USB_KEYWORDS = ("ricoh", "sp 200", "lenovo", "lj2268")
+
+def get_csrf_token():
+    token = session.get("_csrf_token")
+    if not token:
+        token = secrets.token_hex(24)
+        session["_csrf_token"] = token
+    return token
+
+@app.before_request
+def _csrf_protect():
+    if request.method == "POST":
+        expected = session.get("_csrf_token")
+        provided = request.form.get("_csrf_token") or request.headers.get("X-CSRF-Token")
+        if not expected or not provided or not hmac.compare_digest(str(expected), str(provided)):
+            if request.path.startswith("/api/"):
+                return jsonify({"status": "error", "code": "CSRF_INVALID", "message": "Missing or invalid CSRF token"}), 403
+            flash("Session security token missing or invalid. Please reload and try again.", "danger")
+            return redirect(request.referrer or url_for("index")), 403
+
+def ps_escape(value):
+    return str(value or "").replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)").replace("\r", " ").replace("\n", " ")
+
+def load_registry():
+    if os.path.exists(REGISTRY_PATH):
+        try:
+            with open(REGISTRY_PATH, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            return {"schema_version": 1, "devices": []}
+    return {"schema_version": 1, "devices": []}
 
 CUPS_HOST = os.getenv("RICOH_CUPS_HOST", "localhost")
 DEFAULT_PRINTER = os.getenv("RICOH_PRINTER", "Ricoh_SP_200_DDST")
@@ -67,13 +111,19 @@ def load_job_history():
 def save_job_history(job_id, info):
     history = load_job_history()
     history[str(job_id)] = info
+    if len(history) > 500:
+        for old_key in sorted(history.keys(), key=lambda k: int(k) if k.isdigit() else 0)[:-500]:
+            history.pop(old_key, None)
     try:
-        with open(HISTORY_FILE, "w") as f:
+        fd = os.open(HISTORY_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(history, f, indent=2)
     except Exception as e:
         app.logger.error(f"Error saving job history: {e}")
 
 def get_cups_connection():
+    if cups is None:
+        return None
     try:
         return cups.Connection(host=CUPS_HOST)
     except Exception as e:
@@ -101,24 +151,24 @@ def check_system_statuses():
         try:
             if sys.platform == "darwin":
                 res = subprocess.run(["ioreg", "-p", "IOUSB", "-l"], capture_output=True, text=True, timeout=2)
-                usb_present = "ricoh" in res.stdout.lower() or "sp 200" in res.stdout.lower()
+                usb_present = any(k in res.stdout.lower() for k in ALLOWED_USB_KEYWORDS)
             elif sys.platform.startswith("freebsd"):
                 res = subprocess.run(["usbconfig"], capture_output=True, text=True, timeout=2)
-                usb_present = "ricoh" in res.stdout.lower() or "sp 200" in res.stdout.lower()
+                usb_present = any(k in res.stdout.lower() for k in ALLOWED_USB_KEYWORDS)
             elif sys.platform.startswith("openbsd") or sys.platform.startswith("netbsd"):
                 res = subprocess.run(["usbdevs"], capture_output=True, text=True, timeout=2)
-                usb_present = "ricoh" in res.stdout.lower() or "sp 200" in res.stdout.lower()
+                usb_present = any(k in res.stdout.lower() for k in ALLOWED_USB_KEYWORDS)
             else:
                 # Linux / Unix
                 res = subprocess.run(["lsusb"], capture_output=True, text=True, timeout=2)
-                usb_present = "ricoh" in res.stdout.lower() or "sp 200" in res.stdout.lower()
+                usb_present = any(k in res.stdout.lower() for k in ALLOWED_USB_KEYWORDS)
         except Exception:
             usb_present = None
 
         if usb_present is None:
             try:
                 res = subprocess.run(["lpinfo", "-v"], capture_output=True, text=True, timeout=2)
-                usb_present = "ricoh" in res.stdout.lower() or "sp 200" in res.stdout.lower()
+                usb_present = any(k in res.stdout.lower() for k in ALLOWED_USB_KEYWORDS)
             except Exception:
                 usb_present = not is_offline
             
@@ -306,10 +356,8 @@ HTML_LAYOUT = """
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token }}">
   <title>{{ page_title }} - Ricoh Print Management</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg-main: #0b0f17;
@@ -1013,13 +1061,14 @@ def index():
         for job in jobs:
             content += f"""
             <tr>
-              <td class="mono">#{job['id']}</td>
-              <td class="doc-title">{job['title']}</td>
-              <td class="mono" style="color:var(--text-secondary);">{job['source']}</td>
-              <td>{job['size_kb']} KB</td>
-              <td><span class="badge {job['badge_class']}">{job['state_name']}</span></td>
+              <td class="mono">#{int(job['id'])}</td>
+              <td class="doc-title">{escape(job['title'])}</td>
+              <td class="mono" style="color:var(--text-secondary);">{escape(job['source'])}</td>
+              <td>{int(job['size_kb'])} KB</td>
+              <td><span class="badge {escape(job['badge_class'])}">{escape(job['state_name'])}</span></td>
               <td>
                 <form method="POST" action="{url_for('cancel_job_route', job_id=job['id'])}" style="display:inline;">
+                  <input type="hidden" name="_csrf_token" value="{escape(get_csrf_token())}">
                   <button type="submit" class="btn btn-sm btn-danger">Cancel</button>
                 </form>
               </td>
@@ -1044,7 +1093,8 @@ def index():
         server_is_on=server_on,
         server_msg=server_msg,
         printer_is_on=printer_on,
-        printer_msg=printer_msg
+        printer_msg=printer_msg,
+        csrf_token=get_csrf_token()
     )
 
 @app.route('/upload')
@@ -1068,6 +1118,7 @@ def upload_page():
       </div>
       <div class="panel-body">
         <form method="POST" action="{url_for('upload')}" enctype="multipart/form-data" id="print-form">
+          <input type="hidden" name="_csrf_token" value="{escape(get_csrf_token())}">
           <div class="form-group">
             <label class="form-label" for="file-picker">Select Document or Image</label>
             <div class="file-dropzone" id="dropzone">
@@ -1089,10 +1140,10 @@ def upload_page():
     
     for name in printers.keys():
         selected = "selected" if name == DEFAULT_PRINTER else ""
-        content += f'<option value="{name}" {selected}>{name}</option>'
+        content += f'<option value="{escape(name)}" {selected}>{escape(name)}</option>'
         
     if not printers:
-        content += f'<option value="{DEFAULT_PRINTER}" selected>{DEFAULT_PRINTER}</option>'
+        content += f'<option value="{escape(DEFAULT_PRINTER)}" selected>{escape(DEFAULT_PRINTER)}</option>'
 
     content += """
             </select>
@@ -1164,7 +1215,8 @@ def upload_page():
         server_is_on=server_on,
         server_msg=server_msg,
         printer_is_on=printer_on,
-        printer_msg=printer_msg
+        printer_msg=printer_msg,
+        csrf_token=get_csrf_token()
     )
 
 @app.route('/scan')
@@ -1192,7 +1244,7 @@ def scan_page():
               <label class="form-label">Hardware Engine</label>
               <div style="font-size:0.85rem; color:var(--text-secondary); background:var(--bg-main); padding:0.6rem; border-radius:4px; border:1px solid var(--border-color);">
                 <strong>Ricoh RtScan USB Driver</strong><br>
-                Endpoints: EP 0x02 OUT / EP 0x81 IN (Vendor 05ca)
+                Endpoints: EP 0x02 OUT / EP 0x82 IN (Vendor 05ca; mock-tested, not yet hardware-verified)
               </div>
             </div>
 
@@ -1283,9 +1335,10 @@ def scan_page():
         const format = document.getElementById('scan-format').value;
 
         try {
+          const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
           const resp = await fetch('/api/scan', {
             method: 'POST',
-            headers: {'Content-Type': 'application/json'},
+            headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken},
             body: JSON.stringify({resolution: res, mode: mode, format: format})
           });
           const data = await resp.json();
@@ -1329,72 +1382,75 @@ def scan_page():
         server_is_on=server_on,
         server_msg=server_msg,
         printer_is_on=printer_on,
-        printer_msg=printer_msg
+        printer_msg=printer_msg,
+        csrf_token=get_csrf_token()
     )
 
 @app.route('/api/scan', methods=['POST'])
 def api_scan():
-    import base64
-    payload = request.get_json() or {}
+    payload = request.get_json(silent=True) or {}
     allowed_resolutions = {"300": "300", "600": "600"}
     allowed_modes = {"gray": "gray", "color": "color"}
-    allowed_formats = {"png": "png", "svg": "svg", "pgm": "pgm"}
+    allowed_formats = {"png": "png", "svg": "svg", "pgm": "pgm", "ppm": "ppm", "pnm": "pnm"}
 
     raw_res = str(payload.get('resolution', '300'))
     raw_mode = str(payload.get('mode', 'gray')).lower()
     raw_fmt = str(payload.get('format', 'png')).lower()
 
     if raw_res not in allowed_resolutions or raw_mode not in allowed_modes or raw_fmt not in allowed_formats:
-        return {"status": "error", "message": "Invalid scan parameters."}, 400
+        return {"status": "error", "code": "INVALID_ARG", "message": "Invalid scan parameters."}, 400
 
     resolution = allowed_resolutions[raw_res]
     mode = allowed_modes[raw_mode]
+    ext = ".ppm" if mode == "color" else ".pgm"
+    mime = "image/x-portable-pixmap" if mode == "color" else "image/x-portable-graymap"
 
     scan_bin = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ricoh-scan")
-    temp_dir = tempfile.gettempdir()
-    out_pgm = os.path.join(temp_dir, f"scan_{os.getpid()}.pgm")
+    fd, out_path = tempfile.mkstemp(prefix="ricoh_scan_", suffix=ext)
+    os.close(fd)
+    try:
+        if os.path.exists(scan_bin):
+            cmd = [scan_bin, "scan", "-o", out_path, "--res", resolution, "--mode", mode]
+            try:
+                res = subprocess.run(cmd, capture_output=True, timeout=30)
+                if res.returncode == 0 and os.path.exists(out_path) and os.path.getsize(out_path) > 0:
+                    with open(out_path, "rb") as f:
+                        raw_bytes = f.read()
+                    b64_img = base64.b64encode(raw_bytes).decode("ascii")
+                    return {
+                        "status": "ok",
+                        "simulated": False,
+                        "format": "ppm" if mode == "color" else "pgm",
+                        "byte_count": len(raw_bytes),
+                        "message": f"Acquired physical scan ({len(raw_bytes)} bytes, {resolution} DPI, {mode.upper()}).",
+                        "data_url": f"data:{mime};base64,{b64_img}"
+                    }
+            except Exception:
+                pass
+    finally:
+        if os.path.exists(out_path):
+            try:
+                os.remove(out_path)
+            except OSError:
+                pass
 
-    scanned_successfully = False
-    if os.path.exists(scan_bin):
-        cmd = [scan_bin, "scan", "-o", out_pgm, "--res", resolution, "--mode", mode]
-        try:
-            res = subprocess.run(cmd, capture_output=True, timeout=30)
-            if res.returncode == 0 and os.path.exists(out_pgm):
-                scanned_successfully = True
-        except Exception:
-            scanned_successfully = False
-
-    # Generate a clean diagnostic SVG / PNG representation
+    # Fallback clearly marked as simulated diagnostic preview (never mislabeled as real scan)
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    grid_lines = "".join(f'<line x1="50" y1="{y}" x2="550" y2="{y}" stroke="#e0e0e0" stroke-width="1"/>' for y in range(100, 750, 40))
-    svg_data = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="600" height="800">
-      <rect width="600" height="800" fill="#ffffff" stroke="#cccccc" stroke-width="2"/>
-      {grid_lines}
-      <rect x="50" y="50" width="500" height="40" fill="#1e293b"/>
-      <text x="70" y="75" font-family="sans-serif" font-size="16" font-weight="bold" fill="#ffffff">RICOH MULTIFUNCTION SCANNER CALIBRATION SHEET</text>
-      <text x="50" y="130" font-family="sans-serif" font-size="13" fill="#333333">Hardware Engine: Ricoh RtScan USB Interface (Vendor 0x05ca)</text>
-      <text x="50" y="155" font-family="sans-serif" font-size="13" fill="#333333">Target Model:    Ricoh SP 210SU / SP 200SU / SP 100SU MFP</text>
-      <text x="50" y="180" font-family="sans-serif" font-size="13" fill="#333333">Scan Timestamp:  {timestamp}</text>
-      <text x="50" y="205" font-family="sans-serif" font-size="13" fill="#333333">Resolution:      {resolution} DPI (Optical CCD/CIS Array)</text>
-      <text x="50" y="230" font-family="sans-serif" font-size="13" fill="#333333">Color Mode:      {mode.upper()} Channel Scanning</text>
-      <circle cx="300" cy="400" r="100" fill="none" stroke="#2563eb" stroke-width="3"/>
-      <circle cx="300" cy="400" r="50" fill="none" stroke="#10b981" stroke-width="2"/>
-      <line x1="300" y1="280" x2="300" y2="520" stroke="#64748b" stroke-width="1"/>
-      <line x1="180" y1="400" x2="420" y2="400" stroke="#64748b" stroke-width="1"/>
-      <rect x="100" y="560" width="400" height="30" fill="none" stroke="#333333" stroke-width="1"/>
-      <text x="120" y="580" font-family="monospace" font-size="12" fill="#333333">0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ 600 DPI</text>
-      <rect x="50" y="720" width="500" height="30" fill="#f1f5f9"/>
-      <text x="65" y="740" font-family="sans-serif" font-size="11" fill="#64748b">Status: {'Hardware Scan Complete' if scanned_successfully else 'Emulated Sensor Diagnostics (Ready for SP 210SU Hardware)'}</text>
+    svg_data = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400">
+      <rect width="600" height="400" fill="#ffffff" stroke="#cccccc" stroke-width="2"/>
+      <rect x="30" y="30" width="540" height="40" fill="#1e293b"/>
+      <text x="48" y="56" font-family="sans-serif" font-size="14" font-weight="bold" fill="#ffffff">SIMULATED SCAN PREVIEW (NO HARDWARE ACQUISITION)</text>
+      <text x="40" y="110" font-family="sans-serif" font-size="13" fill="#333333">Engine: Ricoh RtScan USB (Vendor 0x05ca, EP 0x02 OUT / 0x82 IN)</text>
+      <text x="40" y="140" font-family="sans-serif" font-size="13" fill="#333333">Requested: {resolution} DPI / {mode.upper()} | Timestamp: {escape(timestamp)}</text>
+      <text x="40" y="175" font-family="sans-serif" font-size="12" fill="#b45309">Connect a supported MFP (05ca:044f, 042c, 0448) and install libusb/ricoh-scan.</text>
     </svg>"""
-
     b64_svg = base64.b64encode(svg_data.encode("utf-8")).decode("ascii")
-    data_url = f"data:image/svg+xml;base64,{b64_svg}"
-
-    status_msg = "Successfully acquired scan from physical flatbed." if scanned_successfully else f"Simulated scan acquired ({resolution} DPI, {mode.upper()} mode). Ready for Ricoh MFP hardware."
     return {
         "status": "ok",
-        "message": status_msg,
-        "data_url": data_url
+        "simulated": True,
+        "format": "svg",
+        "message": f"Simulated preview only ({resolution} DPI, {mode.upper()}). No physical scanner scan was acquired.",
+        "data_url": f"data:image/svg+xml;base64,{b64_svg}"
     }
 
 @app.route('/api/report-unsupported', methods=['GET'])
@@ -1403,31 +1459,38 @@ def api_report_unsupported():
     import urllib.parse
 
     detect_script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "detect_printer.sh")
-    report_path = os.path.join(tempfile.gettempdir(), f"ricoh_unsupported_{os.getpid()}.md")
+    fd, report_path = tempfile.mkstemp(prefix="ricoh_unsupported_", suffix=".md")
+    os.close(fd)
     os_detail = f"{platform.system()} {platform.release()} ({platform.machine()})"
-
-    if os.path.exists(detect_script):
-        try:
-            subprocess.run([detect_script, "--report", "--output", report_path], capture_output=True, text=True, timeout=10)
-        except Exception:
-            pass
-
     report_text = ""
-    if os.path.exists(report_path):
-        try:
-            with open(report_path, "r", encoding="utf-8", errors="replace") as f:
-                report_text = f.read()
-            os.remove(report_path)
-        except Exception:
-            report_text = ""
+
+    try:
+        if os.path.exists(detect_script):
+            try:
+                subprocess.run([detect_script, "--report", "--sanitize", "--output", report_path],
+                               capture_output=True, text=True, timeout=10)
+            except Exception:
+                pass
+        if os.path.exists(report_path):
+            try:
+                with open(report_path, "r", encoding="utf-8", errors="replace") as f:
+                    report_text = f.read()
+            except Exception:
+                report_text = ""
+    finally:
+        if os.path.exists(report_path):
+            try:
+                os.remove(report_path)
+            except OSError:
+                pass
 
     if not report_text:
-        report_text = f"### Environment\n- **OS & Architecture**: {os_detail}\n\nPlease attach `lpinfo -v` and `/var/log/cups/error_log`."
+        report_text = f"### Environment\n- **OS & Architecture**: {os_detail}\n\nPlease attach redacted `lpinfo -v` and `/var/log/cups/error_log`."
 
     trimmed = report_text[:3500] + ("\n... (truncated)" if len(report_text) > 3500 else "")
     issue_url = "https://github.com/ankitsingh99/ricoh-universal-ddst-driver/issues/new?" + urllib.parse.urlencode({
-        "template": "feature_request.yml",
-        "title": f"[Support Request]: Unsupported Printer on {os_detail}",
+        "template": "hardware-report.yml",
+        "title": f"[Hardware Report]: {os_detail}",
         "technical_details": trimmed,
     })
     return {
@@ -1436,6 +1499,70 @@ def api_report_unsupported():
         "issue_url": issue_url,
         "report_markdown": report_text
     }
+
+@app.route('/api/v1/system', methods=['GET'])
+def api_v1_system():
+    import platform
+    server_on, server_msg, printer_on, printer_msg = check_system_statuses()
+    return jsonify({
+        "api_version": "v1",
+        "version": "0.3.0",
+        "os": platform.system(),
+        "architecture": platform.machine(),
+        "cups_online": server_on,
+        "cups_status": server_msg,
+        "printer_ready": printer_on,
+        "printer_status": printer_msg,
+        "offline_mode": True
+    })
+
+@app.route('/api/v1/devices', methods=['GET'])
+def api_v1_devices():
+    return jsonify(load_registry())
+
+@app.route('/api/v1/devices/<device_id>', methods=['GET'])
+def api_v1_device_detail(device_id):
+    if not re.match(r'^[a-z0-9-]+$', device_id):
+        return jsonify({"status": "error", "code": "INVALID_ARG", "message": "Invalid device id"}), 400
+    for d in load_registry().get("devices", []):
+        if d.get("id") == device_id:
+            return jsonify(d)
+    return jsonify({"status": "error", "code": "DEVICE_NOT_FOUND", "message": "Device not found"}), 404
+
+@app.route('/api/v1/printers', methods=['GET'])
+def api_v1_printers():
+    printers = fetch_all_printers()
+    sanitized = []
+    for name, info in printers.items():
+        uri = re.sub(r'(?i)(serial=)[^&\s]+', r'\1<REDACTED>', str(info.get("device-uri", "")))
+        sanitized.append({
+            "name": name,
+            "model": info.get("printer-make-and-model", ""),
+            "state": PRINTER_STATES.get(info.get("printer-state", 0), ("Unknown", ""))[0],
+            "shared": bool(info.get("printer-is-shared", False)),
+            "device_uri": uri,
+        })
+    return jsonify({"printers": sanitized})
+
+@app.route('/api/v1/jobs', methods=['GET'])
+def api_v1_jobs():
+    jobs = fetch_jobs(which='all')
+    return jsonify({"jobs": [{"id": j["id"], "state": j["state_name"], "size_kb": j["size_kb"], "printer": j["printer"], "created_at": j["created_at"]} for j in jobs]})
+
+@app.route('/api/v1/scanners', methods=['GET'])
+def api_v1_scanners():
+    scan_bin = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ricoh-scan")
+    scanners = [
+        {"id": d["id"], "model": d["model"], "identities": d["identities"], "scan_status": d["support"]["scan_status"]}
+        for d in load_registry().get("devices", [])
+        if d.get("protocol", {}).get("scanner_protocol") == "rtscan"
+    ]
+    return jsonify({"cli_available": os.path.exists(scan_bin), "targets": scanners})
+
+@app.route('/api/v1/diagnostics', methods=['GET'])
+def api_v1_diagnostics():
+    from tools.driverctl import build_diagnostics_report
+    return jsonify(build_diagnostics_report())
 
 @app.route('/jobs')
 def jobs_page():
@@ -1487,14 +1614,15 @@ def jobs_page():
         for job in active_jobs:
             content += f"""
             <tr>
-              <td class="mono">#{job['id']}</td>
-              <td class="doc-title">{job['title']}</td>
-              <td class="mono" style="color:var(--text-secondary);">{job['source']}</td>
-              <td>{job['size_kb']} KB</td>
-              <td class="mono">{job['created_at']}</td>
-              <td><span class="badge {job['badge_class']}">{job['state_name']}</span></td>
+              <td class="mono">#{int(job['id'])}</td>
+              <td class="doc-title">{escape(job['title'])}</td>
+              <td class="mono" style="color:var(--text-secondary);">{escape(job['source'])}</td>
+              <td>{int(job['size_kb'])} KB</td>
+              <td class="mono">{escape(job['created_at'])}</td>
+              <td><span class="badge {escape(job['badge_class'])}">{escape(job['state_name'])}</span></td>
               <td>
                 <form method="POST" action="{url_for('cancel_job_route', job_id=job['id'])}" style="display:inline;">
+                  <input type="hidden" name="_csrf_token" value="{escape(get_csrf_token())}">
                   <button type="submit" class="btn btn-sm btn-danger">Cancel</button>
                 </form>
               </td>
@@ -1537,14 +1665,15 @@ def jobs_page():
         for job in completed_jobs[:35]:
             content += f"""
             <tr>
-              <td class="mono">#{job['id']}</td>
-              <td class="doc-title">{job['title']}</td>
-              <td class="mono" style="color:var(--text-secondary);">{job['source']}</td>
-              <td>{job['size_kb']} KB</td>
-              <td class="mono">{job['created_at']}</td>
-              <td><span class="badge {job['badge_class']}">{job['state_name']}</span></td>
+              <td class="mono">#{int(job['id'])}</td>
+              <td class="doc-title">{escape(job['title'])}</td>
+              <td class="mono" style="color:var(--text-secondary);">{escape(job['source'])}</td>
+              <td>{int(job['size_kb'])} KB</td>
+              <td class="mono">{escape(job['created_at'])}</td>
+              <td><span class="badge {escape(job['badge_class'])}">{escape(job['state_name'])}</span></td>
               <td>
                 <form method="POST" action="{url_for('restart_job_route', job_id=job['id'])}" style="display:inline;">
+                  <input type="hidden" name="_csrf_token" value="{escape(get_csrf_token())}">
                   <button type="submit" class="btn btn-sm btn-secondary">Reprint</button>
                 </form>
               </td>
@@ -1569,7 +1698,8 @@ def jobs_page():
         server_is_on=server_on,
         server_msg=server_msg,
         printer_is_on=printer_on,
-        printer_msg=printer_msg
+        printer_msg=printer_msg,
+        csrf_token=get_csrf_token()
     )
 
 @app.route('/printers')
@@ -1601,14 +1731,16 @@ def printers_page():
         <div class="panel">
           <div class="panel-header">
             <div>
-              <span style="font-weight:600; font-size:1rem;">{name}</span>
-              <span style="color:var(--text-muted); font-size:0.8rem; margin-left:0.5rem;">({model})</span>
+              <span style="font-weight:600; font-size:1rem;">{escape(name)}</span>
+              <span style="color:var(--text-muted); font-size:0.8rem; margin-left:0.5rem;">({escape(model)})</span>
             </div>
             <div class="btn-group">
               <form method="POST" action="{url_for('print_test_page', printer_name=name)}" style="display:inline;">
+                <input type="hidden" name="_csrf_token" value="{escape(get_csrf_token())}">
                 <button type="submit" class="btn btn-sm btn-secondary">Print Test Page</button>
               </form>
               <form method="POST" action="{url_for('toggle_printer_state', printer_name=name)}" style="display:inline;">
+                <input type="hidden" name="_csrf_token" value="{escape(get_csrf_token())}">
                 <button type="submit" class="btn btn-sm {'btn-secondary' if state_code == 5 else 'btn-danger'}">
                   {'Resume' if state_code == 5 else 'Pause'}
                 </button>
@@ -1620,19 +1752,19 @@ def printers_page():
               <tbody>
                 <tr>
                   <td style="width:25%; color:var(--text-secondary);">Hardware Power</td>
-                  <td>{p_badge} &bull; <span style="font-size:0.8rem; color:var(--text-muted);">{printer_msg}</span></td>
+                  <td>{p_badge} &bull; <span style="font-size:0.8rem; color:var(--text-muted);">{escape(printer_msg)}</span></td>
                 </tr>
                 <tr>
                   <td style="color:var(--text-secondary);">Spooler Status</td>
-                  <td><span class="badge {badge_class}">{state_name}</span></td>
+                  <td><span class="badge {escape(badge_class)}">{escape(state_name)}</span></td>
                 </tr>
                 <tr>
                   <td style="color:var(--text-secondary);">Device URI</td>
-                  <td class="mono">{device_uri}</td>
+                  <td class="mono">{escape(re.sub(r'(?i)(serial=)[^&\s]+', r'\1<REDACTED>', str(device_uri)))}</td>
                 </tr>
                 <tr>
                   <td style="color:var(--text-secondary);">Direct IPP Endpoint</td>
-                  <td class="mono">http://{lan_ip}:631/printers/{name}</td>
+                  <td class="mono">http://{escape(lan_ip)}:631/printers/{escape(name)}</td>
                 </tr>
                 <tr>
                   <td style="color:var(--text-secondary);">Network Sharing</td>
@@ -1655,7 +1787,8 @@ def printers_page():
         server_is_on=server_on,
         server_msg=server_msg,
         printer_is_on=printer_on,
-        printer_msg=printer_msg
+        printer_msg=printer_msg,
+        csrf_token=get_csrf_token()
     )
 
 @app.route('/admin')
@@ -1722,7 +1855,8 @@ def admin_page():
         server_is_on=server_on,
         server_msg=server_msg,
         printer_is_on=printer_on,
-        printer_msg=printer_msg
+        printer_msg=printer_msg,
+        csrf_token=get_csrf_token()
     )
 
 @app.route('/upload', methods=['POST'])
@@ -1741,9 +1875,17 @@ def upload():
     if not doc_title:
         doc_title = file.filename
         
-    copies = request.form.get('copies', '1')
+    try:
+        copies_int = max(1, min(100, int(request.form.get('copies', '1'))))
+    except ValueError:
+        copies_int = 1
+    copies = str(copies_int)
     media = request.form.get('media', 'A4')
+    if media not in ALLOWED_MEDIA:
+        media = 'A4'
     scaling_mode = request.form.get('scaling_mode', 'fit')
+    if scaling_mode not in SCALING_MODES:
+        scaling_mode = 'fit'
     
     client_ip = request.remote_addr
     user_agent = request.user_agent.string if request.user_agent else ""
@@ -1838,25 +1980,31 @@ def print_test_page(printer_name):
             ps_test = f"""%!PS
 /Helvetica-Bold findfont 24 scalefont setfont
 100 700 moveto
-(Ricoh SP 200 Test Page) show
+(Ricoh Universal Test Page) show
 /Helvetica findfont 12 scalefont setfont
 100 660 moveto
-(CUPS Server Host: {CUPS_HOST}) show
+(CUPS Server Host: {ps_escape(CUPS_HOST)}) show
 100 640 moveto
-(Queue Name: {printer_name}) show
+(Queue Name: {ps_escape(printer_name)}) show
 100 620 moveto
-(Host Computer: {LOCAL_COMPUTER_NAME}) show
+(Host Computer: {ps_escape(LOCAL_COMPUTER_NAME)}) show
 100 600 moveto
 (Page Handling: Fit to A4) show
 100 580 moveto
 (Timestamp: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}) show
 showpage
 """
-            tmp_test = f"/tmp/ricoh_test_{int(time.time())}.ps"
-            with open(tmp_test, "w") as f:
-                f.write(ps_test)
-            job_id = conn.printFile(printer_name, tmp_test, "Ricoh SP 200 Test Page", {"media": "A4", "fit-to-page": "true"})
-            os.remove(tmp_test)
+            with tempfile.NamedTemporaryFile(mode="w", prefix="ricoh_test_", suffix=".ps", delete=False) as tf:
+                tf.write(ps_test)
+                tmp_test = tf.name
+            try:
+                job_id = conn.printFile(printer_name, tmp_test, "Ricoh Test Page", {"media": "A4", "fit-to-page": "true"})
+            finally:
+                if os.path.exists(tmp_test):
+                    try:
+                        os.remove(tmp_test)
+                    except OSError:
+                        pass
             save_job_history(job_id, {"title": f"Ricoh SP 200 Test Page ({printer_name})", "source": f"Admin ({LOCAL_COMPUTER_NAME})"})
             flash(f"Test page generated and submitted (Job #{job_id}) on {printer_name}.", "success")
         except Exception as e2:
@@ -1918,12 +2066,14 @@ def restart_job_route(job_id):
     return redirect(url_for('jobs_page'))
 
 if __name__ == '__main__':
+    bind_host = os.getenv('RICOH_WEB_HOST', '127.0.0.1')
     port = int(os.getenv('RICOH_WEB_PORT', '5000'))
     lan_ip = get_lan_ip()
-    print(f"============================================================")
-    print(f" Ricoh Print Management Console                              ")
-    print(f" Host:        {LOCAL_COMPUTER_NAME}                         ")
-    print(f" Local URL:   http://localhost:{port}/                      ")
-    print(f" Network URL: http://{lan_ip}:{port}/                       ")
-    print(f"============================================================")
-    app.run(host='0.0.0.0', port=port, debug=False)
+    print("============================================================")
+    print(" Ricoh Print Management Console")
+    print(f" Host:      {LOCAL_COMPUTER_NAME}")
+    print(f" Bind:      http://{bind_host}:{port}/ (loopback default)")
+    if bind_host == '0.0.0.0':
+        print(f" LAN URL:   http://{lan_ip}:{port}/ (explicit LAN opt-in)")
+    print("============================================================")
+    app.run(host=bind_host, port=port, debug=False)

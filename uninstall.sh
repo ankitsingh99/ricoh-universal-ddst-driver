@@ -6,16 +6,28 @@
 
 set -euo pipefail
 
-TARGET_PRINTER="${1:-Ricoh_SP_200_DDST}"
+DRY_RUN=0
+TARGET_PRINTER="Ricoh_SP_200_DDST"
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --dry-run) DRY_RUN=1 ;;
+        --help|-h)
+            echo "Usage: $(basename "$0") [--dry-run] [printer-queue-name]"
+            exit 0
+            ;;
+        *) TARGET_PRINTER="$1" ;;
+    esac
+    shift
+done
 OS="$(uname -s)"
 
 echo "========================================================"
 echo "  Ricoh Universal DDST/GDI/LHPL Driver Suite Uninstaller"
-echo "  Detected OS: $OS"
+echo "  Detected OS: $OS$( [ "$DRY_RUN" -eq 1 ] && echo ' (DRY RUN)' || true )"
 echo "========================================================"
 
 ROOT_CMD=""
-if [ "$(id -u)" -ne 0 ]; then
+if [ "$DRY_RUN" -eq 0 ] && [ "$(id -u)" -ne 0 ]; then
     if command -v sudo >/dev/null 2>&1; then
         ROOT_CMD="sudo"
     elif command -v doas >/dev/null 2>&1; then
@@ -31,8 +43,12 @@ if [ "$(id -u)" -ne 0 ]; then
 fi
 
 run_root() {
+    if [ "$DRY_RUN" -eq 1 ]; then
+        echo "  [DRY-RUN] $*"
+        return 0
+    fi
     if [ -n "$ROOT_CMD" ]; then
-        $ROOT_CMD "$@"
+        "$ROOT_CMD" "$@"
     else
         "$@"
     fi
@@ -44,7 +60,7 @@ for q in "$TARGET_PRINTER" \
          Ricoh_SP_100_DDST Ricoh_SP_111_DDST \
          Ricoh_SP_150_LHPL Ricoh_SP_150_DDST \
          Ricoh_SP_200_DDST Ricoh_SP_210_DDST Ricoh_SP_210SU_GDI Ricoh_SP_230_DDST \
-         Ricoh_SP_310_DDST Lenovo_LJ2268_LHPL; do
+         Ricoh_SP_310_DDST Lenovo_LHPL_Printer Lenovo_LJ2268_LHPL; do
     if lpstat -p "$q" >/dev/null 2>&1; then
         run_root lpadmin -x "$q" 2>/dev/null || true
         echo "  [OK] Removed CUPS queue '$q'"
@@ -71,6 +87,8 @@ FILTER_PATHS=(
     "/usr/pkg/libexec/cups/filter/rastertoricohlhpl"
     "/usr/pkg/libexec/cups/filter/rastertoricohgdi"
     "/usr/local/bin/ricoh-scan"
+    "/usr/bin/ricoh-scan"
+    "/usr/local/bin/ricoh-probe"
 )
 
 if command -v cups-config >/dev/null 2>&1; then
@@ -106,15 +124,29 @@ fi
 
 for pdir in "${PPD_DIRS[@]}"; do
     if [ -d "$pdir" ]; then
-        MATCHES=$(find "$pdir" -maxdepth 1 -name "ricoh-sp*.ppd" 2>/dev/null || true)
-        if [ -n "$MATCHES" ]; then
-            for ppd in $MATCHES; do
-                run_root rm -f "$ppd"
-                echo "  [OK] Removed PPD: $ppd"
-            done
-        fi
+        while IFS= read -r ppd; do
+            [ -n "$ppd" ] || continue
+            run_root rm -f "$ppd"
+            echo "  [OK] Removed PPD: $ppd"
+        done < <(find "$pdir" -maxdepth 1 -name "ricoh-sp*.ppd" 2>/dev/null || true)
     fi
 done
+
+MANIFEST="/var/lib/ricoh-driver/manifest"
+if [ -f "$MANIFEST" ]; then
+    run_root rm -f "$MANIFEST"
+    echo "  [OK] Removed install manifest: $MANIFEST"
+fi
+
+if [ "$OS" = "Darwin" ] && [ -f "$HOME/Library/LaunchAgents/com.ricoh.airprint.plist" ]; then
+    if [ "$DRY_RUN" -eq 1 ]; then
+        echo "  [DRY-RUN] launchctl unload & remove $HOME/Library/LaunchAgents/com.ricoh.airprint.plist"
+    else
+        launchctl unload "$HOME/Library/LaunchAgents/com.ricoh.airprint.plist" 2>/dev/null || true
+        rm -f "$HOME/Library/LaunchAgents/com.ricoh.airprint.plist"
+        echo "  [OK] Removed AirPrint LaunchAgent"
+    fi
+fi
 
 if [ "$OS" = "Darwin" ]; then
     run_root rm -rf /Library/Printers/Ricoh 2>/dev/null || true

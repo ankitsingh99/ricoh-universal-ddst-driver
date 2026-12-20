@@ -23,6 +23,7 @@ extern int test_fail_realloc;
 extern int test_fake_null_time;
 
 void jbig_buf_cb(unsigned char* d, size_t n, void* arg);
+void sanitize_pjl_attr(const char* src, char* dst, size_t dst_size, const char* fallback);
 void lhpl_xor_checksum(unsigned char* buf, size_t len);
 void write_lhpl_sj(int copies);
 void write_lhpl_sp(unsigned width, unsigned height, unsigned resolution,
@@ -153,6 +154,59 @@ int main(int argc, char* argv[])
             assert(rc == 0);
             unlink(tmp_path);
         }
+    }
+
+    /* Test PJL sanitization and invalid raster rejection */
+    {
+        char out_clean[64];
+        sanitize_pjl_attr("alice\r\n@PJL EVIL=1\"\\", out_clean, sizeof(out_clean), "lp");
+        assert(strchr(out_clean, '\r') == NULL && strchr(out_clean, '\n') == NULL);
+        assert(strchr(out_clean, '"') == NULL && strchr(out_clean, '\\') == NULL);
+        sanitize_pjl_attr("\r\n", out_clean, sizeof(out_clean), "lp");
+        assert(strcmp(out_clean, "lp") == 0);
+
+        /* Overflow guard on jbig_buf_cb */
+        Buf ob = { NULL, 10, 10, 0 };
+        jbig_buf_cb((unsigned char*)"x", (size_t)-1, &ob);
+        assert(ob.failed == 1);
+
+        char tmp_path[] = "/tmp/lhpl_bad_XXXXXX";
+        int tfd = mkstemp(tmp_path);
+        assert(tfd >= 0);
+        cups_raster_t* out_ras = cupsRasterOpen(tfd, CUPS_RASTER_WRITE);
+        assert(out_ras);
+        cups_page_header2_t ph;
+        memset(&ph, 0, sizeof(ph));
+        ph.HWResolution[0] = ph.HWResolution[1] = 600;
+        ph.PageSize[0] = 595; ph.PageSize[1] = 842;
+        ph.cupsWidth = 64; ph.cupsHeight = 8;
+        ph.cupsBitsPerPixel = 16; /* unsupported */
+        ph.cupsBitsPerColor = 8; ph.cupsNumColors = 1;
+        ph.cupsBytesPerLine = 128;
+        assert(cupsRasterWriteHeader2(out_ras, &ph) != 0);
+        cupsRasterClose(out_ras);
+        close(tfd);
+        char* argv_bad[] = { "rastertoricohlhpl", "1", "user", "bad", "1", "", tmp_path };
+        assert(driver_main_lhpl(7, argv_bad) == 1);
+        unlink(tmp_path);
+
+        /* 1-bit White/Gray polarity inversion (CUPS_CSPACE_W) */
+        tfd = mkstemp(tmp_path);
+        assert(tfd >= 0);
+        out_ras = cupsRasterOpen(tfd, CUPS_RASTER_WRITE);
+        assert(out_ras);
+        ph.cupsBitsPerPixel = 1; ph.cupsBitsPerColor = 1; ph.cupsBytesPerLine = 8;
+        ph.cupsColorSpace = CUPS_CSPACE_W;
+        assert(cupsRasterWriteHeader2(out_ras, &ph) != 0);
+        unsigned char wrow[8];
+        memset(wrow, 0x55, sizeof(wrow));
+        for (unsigned r = 0; r < ph.cupsHeight; r++) {
+            assert(cupsRasterWritePixels(out_ras, wrow, sizeof(wrow)) == sizeof(wrow));
+        }
+        cupsRasterClose(out_ras);
+        close(tfd);
+        assert(driver_main_lhpl(7, argv_bad) == 0);
+        unlink(tmp_path);
     }
 
     printf("[PASS] All rastertoricohlhpl unit & error injection tests succeeded.\n");

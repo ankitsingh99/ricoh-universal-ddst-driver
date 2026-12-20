@@ -1,0 +1,21 @@
+[Unit]
+Description=Ricoh Universal DDST/GDI/LHPL Local Print Management Console (opt-in)
+After=network.target cups.service
+Wants=cups.service
+
+[Service]
+Type=simple
+User=lp
+Group=lp
+Environment=RICOH_WEB_HOST=127.0.0.1
+Environment=RICOH_WEB_PORT=5000
+ExecStart=/usr/bin/python3 /opt/ricoh-universal-ddst-driver/web_interface.py
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

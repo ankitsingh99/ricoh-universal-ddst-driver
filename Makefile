@@ -12,6 +12,8 @@ LHPL_FILTER    = rastertoricohlhpl
 GDI_FILTER     = rastertoricohgdi
 SCAN_BIN       = ricoh-scan
 SCAN_LIB       = libricohscanner.a
+WIRE_LIB       = libricohwire.a
+PROBE_BIN      = ricoh-probe
 SRC            = rastertoricohddst.c
 PPD_DIR_SRC    = ppd
 PRINTER       ?= Ricoh_SP_200_DDST
@@ -23,9 +25,9 @@ CPPFLAGS      += -I/usr/local/include -I/usr/pkg/include -I/opt/homebrew/include
 LDFLAGS       += -L/usr/local/lib -L/usr/pkg/lib -L/opt/homebrew/lib
 LIBS          ?= -lcups -lcupsimage -ljbig
 
-.PHONY: all build scanner install uninstall register detect test test-coverage test-gdi test-scanner test-network test-os test-prints enable-sharing disable-sharing status-sharing clean help package package-deb package-pkg package-tar dist
+.PHONY: all build scanner ricohwire probe pappl sane install uninstall register detect test test-coverage test-gdi test-scanner test-network test-os test-prints test-registry test-golden test-web test-driverctl test-sanitizers enable-sharing disable-sharing status-sharing clean help package package-deb package-pkg package-tar dist
 
-all: build scanner
+all: build scanner ricohwire probe
 
 help:
 	@echo "Ricoh Universal DDST/GDI/LHPL Driver Suite Makefile"
@@ -74,6 +76,36 @@ scanner/%.o: scanner/%.c
 
 $(SCAN_LIB): $(SCAN_OBJECTS)
 	$(AR) rcs $@ $^
+
+WIRE_SOURCES = src/libricohwire/common/ricoh_common.c src/libricohwire/common/device_quirks.c
+WIRE_OBJECTS = $(WIRE_SOURCES:.c=.o)
+
+src/libricohwire/common/%.o: src/libricohwire/common/%.c
+	$(CC) $(CFLAGS) $(CPPFLAGS) -Isrc/libricohwire/include -c -o $@ $<
+
+$(WIRE_LIB): $(WIRE_OBJECTS)
+	$(AR) rcs $@ $^
+
+ricohwire: $(WIRE_LIB)
+
+probe: $(WIRE_LIB)
+	$(CC) $(CFLAGS) $(CPPFLAGS) -Isrc/libricohwire/include -I. -o $(PROBE_BIN) tools/ricoh_probe.c gdi/ricoh_gdi.c $(WIRE_LIB)
+
+pappl: $(WIRE_LIB)
+	@if pkg-config --exists pappl 2>/dev/null; then \
+		echo "Building experimental ricoh-pappl..."; \
+		$(CC) $(CFLAGS) -DHAVE_PAPPL -Isrc/libricohwire/include $$(pkg-config --cflags pappl) -o ricoh-pappl src/pappl/ricoh_pappl.c $(WIRE_LIB) $$(pkg-config --libs pappl); \
+	else \
+		echo "libpappl not installed; skipping experimental ricoh-pappl build."; \
+	fi
+
+sane: $(SCAN_LIB)
+	@if [ -f /usr/include/sane/sane.h ] || [ -f /opt/homebrew/include/sane/sane.h ]; then \
+		echo "Building experimental libsane-ricohrtscan..."; \
+		$(CC) $(CFLAGS) -fPIC -shared -DHAVE_SANE -Iscanner -o libsane-ricohrtscan.so src/sane/ricohrtscan.c $(SCAN_LIB); \
+	else \
+		echo "sane-backends headers not installed; skipping experimental SANE backend build."; \
+	fi
 
 scanner: $(SCAN_LIB)
 	@if pkg-config --exists libusb-1.0 2>/dev/null || [ -f "/opt/homebrew/include/libusb-1.0/libusb.h" ] || [ -f "/usr/include/libusb-1.0/libusb.h" ]; then \
@@ -225,6 +257,26 @@ test-gdi:
 	@rm -f tests/test_unit_gdi tests/test_unit_gdi_jbig
 	@echo "All Ricoh Binary GDI tests PASSED (100% Framing & JBIG Verified)!"
 
+test-registry:
+	python3 tests/test_registry.py
+
+test-golden:
+	python3 tests/test_golden_fixtures.py
+
+test-web:
+	@if [ -x .venv/bin/python ]; then \
+		.venv/bin/python tests/test_web_security.py; \
+	else \
+		python3 tests/test_web_security.py; \
+	fi
+
+test-driverctl:
+	python3 tests/test_driverctl.py
+
+test-sanitizers:
+	@chmod +x tests/run_sanitizers.sh
+	./tests/run_sanitizers.sh
+
 test-network:
 	@chmod +x tests/test_network_printing.sh
 	./tests/test_network_printing.sh
@@ -302,5 +354,5 @@ docker-build:
 	docker build -t ghcr.io/ankitsingh99/ricoh-universal-ddst-driver:$(VERSION) -t ghcr.io/ankitsingh99/ricoh-universal-ddst-driver:latest .
 
 clean:
-	rm -f $(FILTER) $(LEGACY_FILTER) $(LHPL_FILTER) $(GDI_FILTER) $(SCAN_BIN) $(SCAN_LIB) scanner/*.o tests/generate_test_raster *.gcda *.gcno *.gcov *.o
+	rm -f $(FILTER) $(LEGACY_FILTER) $(LHPL_FILTER) $(GDI_FILTER) $(SCAN_BIN) $(SCAN_LIB) $(WIRE_LIB) $(PROBE_BIN) ricoh-pappl libsane-ricohrtscan.so scanner/*.o src/libricohwire/common/*.o tests/generate_test_raster *.gcda *.gcno *.gcov *.o
 	rm -rf $(DIST_DIR) build

@@ -63,7 +63,7 @@ def dissect_ddst(data: bytes, filename: str) -> str:
     log.append(f"File Size:            {len(data):,} bytes")
     log.append(f"SHA-256 Digest:       {sha256}")
     log.append(f"Protocol Family:      Ricoh DDST v1 (Bi-level JBIG Stream Framing)")
-    log.append(f"Emulation Engine:     Universal DDST Virtual ASIC v0.1.0")
+    log.append(f"Emulation Engine:     Universal DDST Virtual ASIC v0.3.0")
     log.append(f"Dissection Timestamp: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     log.append("-" * 80)
     log.append("")
@@ -103,7 +103,15 @@ def dissect_ddst(data: bytes, filename: str) -> str:
                     pjl_params[parts[0].strip()] = parts[1].strip()
                     log.append(f"  [0x{idx:08X}] [STATE: PJL_CONFIG]  {parts[0].strip():<15} = {parts[1].strip()}")
                     if parts[0].strip() == "IMAGELEN":
-                        jbig_len = int(parts[1].strip())
+                        try:
+                            jbig_len = int(parts[1].strip())
+                        except ValueError:
+                            jbig_len = -1
+                            log.append(f"  [ERROR] Non-integer IMAGELEN value: {parts[1].strip()}")
+                            break
+                        if jbig_len < 0 or (end + 1 + jbig_len) > len(data):
+                            log.append(f"  [ERROR] Truncated JBIG payload for IMAGELEN={jbig_len}")
+                            break
                         jbig_offset = end + 1
                         idx = jbig_offset + jbig_len
                         trailer_offset = idx
@@ -203,7 +211,7 @@ def dissect_lhpl(data: bytes, filename: str) -> str:
     log.append(f"File Size:            {len(data):,} bytes")
     log.append(f"SHA-256 Digest:       {sha256}")
     log.append(f"Protocol Family:      Ricoh LHPL (SP 150 Series / Lenovo OEM Engine)")
-    log.append(f"Emulation Engine:     Universal LHPL Virtual ASIC v0.1.0")
+    log.append(f"Emulation Engine:     Universal LHPL Virtual ASIC v0.3.0")
     log.append(f"Dissection Timestamp: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     log.append("-" * 80)
     log.append("")
@@ -396,7 +404,7 @@ def dissect_gdi(data: bytes, filename: str) -> str:
     total_bands = 0
     total_payload = 0
     
-    while offset < len(data) and data[offset:offset+4] == b"GDIP":
+    while offset + 64 <= len(data) and data[offset:offset+4] == b"GDIP":
         page_num += 1
         page_hdr = data[offset:offset+64]
         paper_code = page_hdr[8]

@@ -55,9 +55,10 @@ Usage: $(basename "$0") [OPTIONS]
 
 Options:
   --enable            Configure CUPS sharing and start AirPrint/IPP mDNS advertisement (default)
+  --lan               Explicitly opt into LAN-wide CUPS access (cupsctl --remote-any)
   --disable           Stop AirPrint/IPP advertisement and disable network sharing
   --status            Check current network sharing, queue, and mDNS broadcast status
-  --printer <name>    Specify printer queue name (default: auto-detected Ricoh queue)
+  --printer <name>    Specify printer queue name (default: auto-detected Ricoh/Lenovo queue)
   --help, -h          Show this help message
 
 Description:
@@ -74,6 +75,10 @@ Description:
 EOF
 }
 
+xml_escape() {
+    printf '%s' "$1" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g; s/"/\&quot;/g'
+}
+
 detect_printer() {
     local target="${1:-}"
     if [ -n "$target" ]; then
@@ -82,7 +87,7 @@ detect_printer() {
     fi
 
     local detected
-    detected=$(lpstat -p 2>/dev/null | grep -i "Ricoh" | awk '{print $2}' | head -1 || true)
+    detected=$(lpstat -p 2>/dev/null | grep -iE "Ricoh|Lenovo" | awk '{print $2}' | head -1 || true)
     if [ -n "$detected" ]; then
         echo "$detected"
         return
@@ -149,11 +154,16 @@ enable_sharing() {
     echo "========================================================"
     echo ""
 
-    # 1. Enable CUPS network sharing & remote access
-    echo "[1/4] Configuring CUPS daemon for remote sharing..."
+    # 1. Enable CUPS network sharing & remote access (LAN exposure requires --lan)
+    echo "[1/4] Configuring CUPS daemon for sharing..."
     if command -v cupsctl >/dev/null 2>&1; then
-        cupsctl --share-printers --remote-any
-        echo "  [OK] CUPS printer sharing and remote access enabled."
+        if [ "$ALLOW_LAN" -eq 1 ]; then
+            cupsctl --share-printers --remote-any
+            echo "  [OK] CUPS printer sharing and LAN remote access enabled (--lan)."
+        else
+            cupsctl --share-printers
+            echo "  [OK] CUPS printer sharing enabled (pass --lan to also run --remote-any)."
+        fi
     else
         echo "  [WARN] cupsctl not found. Ensure cupsd is configured to listen on port 631."
     fi
@@ -169,8 +179,13 @@ enable_sharing() {
 
     # 3. Setup persistent AirPrint / IPP mDNS broadcast
     echo "[3/4] Setting up persistent mDNS AirPrint / IPP advertisement..."
+    local safe_q safe_friendly safe_hostname
+    safe_q="$(xml_escape "$q")"
+    safe_friendly="$(xml_escape "$friendly")"
+    safe_hostname="$(xml_escape "$hostname")"
+
     if [ "$OS" = "Darwin" ]; then
-        mkdir -p "$LAUNCHAGENT_DIR"
+        mkdir -p "$LAUNCHAGENT_DIR" "$HOME/Library/Logs"
         cat << EOF > "$LAUNCHAGENT_PLIST"
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -182,15 +197,15 @@ enable_sharing() {
     <array>
         <string>/usr/bin/dns-sd</string>
         <string>-R</string>
-        <string>${friendly} (AirPrint)</string>
+        <string>${safe_friendly} (AirPrint)</string>
         <string>_ipp._tcp,_universal</string>
         <string>local.</string>
         <string>631</string>
         <string>txtvers=1</string>
         <string>qtotal=1</string>
-        <string>rp=printers/${q}</string>
-        <string>ty=${friendly}</string>
-        <string>adminurl=http://${hostname}:631/printers/${q}</string>
+        <string>rp=printers/${safe_q}</string>
+        <string>ty=${safe_friendly}</string>
+        <string>adminurl=http://${safe_hostname}:631/printers/${safe_q}</string>
         <string>pdl=application/pdf,image/jpeg</string>
         <string>URF=none</string>
         <string>air=none</string>
@@ -201,9 +216,9 @@ enable_sharing() {
     <key>RunAtLoad</key>
     <true/>
     <key>StandardOutPath</key>
-    <string>/tmp/ricoh_airprint.log</string>
+    <string>${HOME}/Library/Logs/ricoh-airprint.log</string>
     <key>StandardErrorPath</key>
-    <string>/tmp/ricoh_airprint.err</string>
+    <string>${HOME}/Library/Logs/ricoh-airprint.err</string>
 </dict>
 </plist>
 EOF
@@ -221,16 +236,16 @@ EOF
 <?xml version="1.0" standalone='no'?>
 <!DOCTYPE service-group SYSTEM "avahi-service.dtd">
 <service-group>
-  <name replace-wildcards="yes">${friendly} (AirPrint)</name>
+  <name replace-wildcards="yes">${safe_friendly} (AirPrint)</name>
   <service>
     <type>_ipp._tcp</type>
     <subtype>_universal._sub._ipp._tcp</subtype>
     <port>631</port>
     <txt-record>txtvers=1</txt-record>
     <txt-record>qtotal=1</txt-record>
-    <txt-record>rp=printers/${q}</txt-record>
-    <txt-record>ty=${friendly}</txt-record>
-    <txt-record>adminurl=http://${hostname}:631/printers/${q}</txt-record>
+    <txt-record>rp=printers/${safe_q}</txt-record>
+    <txt-record>ty=${safe_friendly}</txt-record>
+    <txt-record>adminurl=http://${safe_hostname}:631/printers/${safe_q}</txt-record>
     <txt-record>pdl=application/pdf,image/jpeg</txt-record>
     <txt-record>URF=none</txt-record>
     <txt-record>air=none</txt-record>
@@ -301,6 +316,7 @@ disable_sharing() {
         echo "  [OK] macOS AirPrint LaunchAgent removed."
     fi
 
+    local removed_avahi=0
     for candidate_file in "/etc/avahi/services/ricoh-airprint.service" \
                            "/usr/local/etc/avahi/services/ricoh-airprint.service" \
                            "/usr/pkg/etc/avahi/services/ricoh-airprint.service" \
@@ -308,8 +324,17 @@ disable_sharing() {
         if [ -f "$candidate_file" ]; then
             run_root rm -f "$candidate_file" 2>/dev/null || rm -f "$candidate_file" 2>/dev/null || true
             echo "  [OK] Removed Avahi service: $candidate_file"
+            removed_avahi=1
         fi
     done
+
+    if [ "$removed_avahi" -eq 1 ]; then
+        if command -v systemctl >/dev/null 2>&1; then
+            run_root systemctl reload avahi-daemon 2>/dev/null || true
+        elif command -v avahi-daemon >/dev/null 2>&1; then
+            run_root avahi-daemon --reload 2>/dev/null || true
+        fi
+    fi
 
     echo "Network sharing disabled for '$q'."
 }
@@ -371,11 +396,16 @@ show_status() {
 # --- Main Entry Point ---
 PRINTER_ARG=""
 ACTION="enable"
+ALLOW_LAN=0
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --enable)
             ACTION="enable"
+            shift
+            ;;
+        --lan)
+            ALLOW_LAN=1
             shift
             ;;
         --disable)
@@ -387,6 +417,10 @@ while [[ $# -gt 0 ]]; do
             shift
             ;;
         --printer)
+            if [[ $# -lt 2 || -z "${2:-}" ]]; then
+                echo "Error: --printer requires a queue name." >&2
+                exit 1
+            fi
             PRINTER_ARG="$2"
             shift 2
             ;;

@@ -1,0 +1,68 @@
+name: Hardware Verification Report
+description: Submit a physical print or scan test report (with serial numbers redacted)
+title: "[Hardware Report]: "
+labels: ["hardware-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for testing on physical hardware! Please ensure **serial numbers, usernames, and private document names are redacted** before submitting.
+        Use `python3 tools/driverctl.py report` or `./detect_printer.sh --report` to generate a redacted summary.
+  - type: input
+    id: model
+    attributes:
+      label: Exact Manufacturer & Model
+      placeholder: e.g., Ricoh SP 212SFNw or Lenovo LJ2268
+    validations:
+      required: true
+  - type: input
+    id: usb_id
+    attributes:
+      label: USB VID:PID (serial redacted)
+      placeholder: e.g., 05ca:044f or 17ef:5439
+  - type: dropdown
+    id: protocol
+    attributes:
+      label: Protocol / Filter Tested
+      options:
+        - DDST (rastertoricohddst)
+        - Binary GDI (rastertoricohgdi)
+        - LHPL (rastertoricohlhpl)
+        - Legacy JBIG (rastertoricohjbig)
+        - Scanner (ricoh-scan / RtScan)
+        - Unknown / Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: Outcome
+      options:
+        - Pass (print/scan matches expected output)
+        - Partial (prints/scans with alignment, margin, or reliability issues)
+        - Fail (no output / stall / error)
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: OS, Version, Architecture & CUPS/SANE Version
+      placeholder: e.g., Ubuntu 26.04 x86_64, CUPS 2.4.16
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Redacted Diagnostic Output & Observations
+      description: Paste output from `driverctl report` or `ricoh-probe --lookup ...`, media tested, and any error symptoms.
+    validations:
+      required: true
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Privacy & Publication Check
+      options:
+        - label: I redacted serial numbers, usernames, and private document contents.
+          required: true
+        - label: I consent to referencing this test report in SUPPORTED_MODELS.md / registry/devices.json.
+          required: true

@@ -1,0 +1,12 @@
+# Optional udev rules for Ricoh RtScan MFP scanners and verified Lenovo LJ2268.
+# Review before installing into /etc/udev/rules.d/ and running:
+#   sudo udevadm control --reload-rules && sudo udevadm trigger
+
+# Ricoh SP 210SU / 211SU / 212SU / 213SU (extrapolated RtScan target)
+SUBSYSTEM=="usb", ATTR{idVendor}=="05ca", ATTR{idProduct}=="044f", MODE="0660", GROUP="scanner", TAG+="uaccess"
+# Ricoh Aficio SP 100SU (extrapolated RtScan target)
+SUBSYSTEM=="usb", ATTR{idVendor}=="05ca", ATTR{idProduct}=="042c", MODE="0660", GROUP="scanner", TAG+="uaccess"
+# Ricoh Aficio SP 111SU / 112SU (extrapolated RtScan target)
+SUBSYSTEM=="usb", ATTR{idVendor}=="05ca", ATTR{idProduct}=="0448", MODE="0660", GROUP="scanner", TAG+="uaccess"
+# Lenovo LJ2268 (verified LHPL printer)
+SUBSYSTEM=="usb", ATTR{idVendor}=="17ef", ATTR{idProduct}=="5439", MODE="0660", GROUP="lp", TAG+="uaccess"

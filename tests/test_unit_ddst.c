@@ -195,6 +195,40 @@ int main(int argc, char* argv[])
         test_fail_calloc = 0;
     }
 
+    /* Test 8: Invalid raster format & short read rejection */
+    {
+        char tmp_path[] = "/tmp/ddst_bad_XXXXXX";
+        int tfd = mkstemp(tmp_path);
+        assert(tfd >= 0);
+        cups_raster_t* out_ras = cupsRasterOpen(tfd, CUPS_RASTER_WRITE);
+        assert(out_ras);
+        cups_page_header2_t ph;
+        memset(&ph, 0, sizeof(ph));
+        ph.HWResolution[0] = ph.HWResolution[1] = 600;
+        ph.PageSize[0] = 595; ph.PageSize[1] = 842;
+        ph.cupsWidth = 64; ph.cupsHeight = 8;
+        ph.cupsBitsPerPixel = 16;
+        ph.cupsBitsPerColor = 8; ph.cupsNumColors = 1;
+        ph.cupsBytesPerLine = 128;
+        assert(cupsRasterWriteHeader2(out_ras, &ph) != 0);
+        cupsRasterClose(out_ras);
+        close(tfd);
+        char* argv_bad[] = { "rastertoricohddst", "1", "user", "bad", "1", "", tmp_path };
+        assert(driver_main_ddst(7, argv_bad) == 1);
+        unlink(tmp_path);
+
+        tfd = mkstemp(tmp_path);
+        assert(tfd >= 0);
+        out_ras = cupsRasterOpen(tfd, CUPS_RASTER_WRITE);
+        assert(out_ras);
+        ph.cupsBitsPerPixel = 1; ph.cupsBitsPerColor = 1; ph.cupsBytesPerLine = 8;
+        assert(cupsRasterWriteHeader2(out_ras, &ph) != 0);
+        cupsRasterClose(out_ras);
+        close(tfd);
+        assert(driver_main_ddst(7, argv_bad) == 1);
+        unlink(tmp_path);
+    }
+
     printf("  [OK] rastertoricohddst unit & error injection tests passed\n");
     return 0;
 }

@@ -77,9 +77,13 @@ typedef struct {
 STATIC void buf_cb(unsigned char* d, size_t n, void* arg)
 {
     Buf* b = (Buf*)arg;
-    if (b->failed) return;
+    if (b->failed || n > SIZE_MAX - b->size) {
+        b->failed = 1;
+        return;
+    }
     if (b->size + n > b->cap) {
-        size_t new_cap = (b->size + n) * 2;
+        size_t needed = b->size + n;
+        size_t new_cap = (needed <= SIZE_MAX / 2) ? needed * 2 : needed;
         unsigned char* new_data = (unsigned char*)REALLOC(b->data, new_cap);
         if (!new_data) {
             fprintf(stderr, "ERROR: rastertoricohjbig: Out of memory expanding buffer\n");
@@ -165,7 +169,7 @@ STATIC int write_page(unsigned char* bmp, unsigned w, unsigned h,
     const char* paper, int first_page,
     unsigned dpi, int copies)
 {
-    size_t initial_cap = (w * h / 16) + 4096;
+    size_t initial_cap = ((size_t)w * (size_t)h / 16) + 4096;
     if (initial_cap < (1 << 17)) initial_cap = (1 << 17);
 
     Buf buf = { (unsigned char*)MALLOC(initial_cap), 0, initial_cap, 0 };
@@ -215,7 +219,10 @@ STATIC int write_page(unsigned char* bmp, unsigned w, unsigned h,
         paper, w, h, dpi);
 
     fprintf(stdout, "@PJL SET IMAGELEN=%zu\r\n", buf.size);
-    fwrite(buf.data, 1, buf.size, stdout);
+    if (fwrite(buf.data, 1, buf.size, stdout) != buf.size || ferror(stdout)) {
+        free(buf.data);
+        return -1;
+    }
 
     /* DOTCOUNT + PAGESTATUS=END must follow every page's JBIG data.
      * This triggers paper ejection. Without it the printer accumulates all
@@ -332,8 +339,15 @@ int main(int argc, char* argv[])
         unsigned stride = hdr.cupsBytesPerLine;
 
         const char* paper = (hdr.PageSize[0] > 610) ? "LETTER" : "A4";
+        size_t min_stride = (bpp == 1) ? ((size_t)w + 7) / 8 : (size_t)w * (bpp / 8);
+        if (w == 0 || h == 0 || (bpp != 1 && bpp != 8 && bpp != 24) || stride < min_stride || h > SIZE_MAX / stride) {
+            fprintf(stderr, "ERROR: rastertoricohjbig: Invalid raster dimensions or stride\n");
+            cupsRasterClose(ras);
+            if (fd != 0) close(fd);
+            return 1;
+        }
 
-        unsigned char* bmp = (unsigned char*)MALLOC(stride * h);
+        unsigned char* bmp = (unsigned char*)MALLOC((size_t)stride * h);
         if (!bmp) {
             fprintf(stderr, "ERROR: rastertoricohjbig: Out of memory allocating raster bitmap\n");
             cupsRasterClose(ras);
@@ -342,7 +356,13 @@ int main(int argc, char* argv[])
         }
 
         for (unsigned y = 0; y < h; y++) {
-            cupsRasterReadPixels(ras, bmp + y * stride, stride);
+            if (cupsRasterReadPixels(ras, bmp + (size_t)y * stride, stride) != stride) {
+                fprintf(stderr, "ERROR: rastertoricohjbig: Short read on raster scanline %u\n", y);
+                free(bmp);
+                cupsRasterClose(ras);
+                if (fd != 0) close(fd);
+                return 1;
+            }
         }
 
         unsigned char* bmp1 = bmp;

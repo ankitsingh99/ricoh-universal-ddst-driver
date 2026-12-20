@@ -72,7 +72,7 @@ The suite accepts standard CUPS raster (`application/vnd.cups-raster`) and route
    - Reverse-engineered proprietary Ricoh "RtScan" USB scanner protocol over bulk endpoints (`0x02` OUT / `0x82` IN, Vendor `05ca`, Product IDs `0x044f` SP 210SU–213SU, `0x042c` SP 100SU, `0x0448` SP 111SU–112SU).
    - Supports optical flatbed scanning at **300 & 600 DPI** in **Grayscale (8-bit PGM)** and **Color (24-bit RGB PPM)**.
    - Built-in sensor calibration, reversible scanline decoding, and atomic file commit (`ricoh-scan scan -o scan.ppm --res 300 --mode color`).
-   - Accessible via command line (`ricoh-scan`), Web Portal (`/scan`), and eSCL/AirScan network bridges.
+   - Accessible via command line (`ricoh-scan`) and the local Web Portal (`/scan`, loopback-only by default). *(An eSCL/AirScan network scanner bridge is planned — not yet implemented; see [`docs/ROADMAP.md`](docs/ROADMAP.md).)*
 
 ---
 
@@ -389,6 +389,13 @@ For the complete in-depth engineering specification, protocol breakdown, and seq
 
 | File / Directory | Description |
 |---|---|
+| [`docs/REPOSITORY_AUDIT.md`](docs/REPOSITORY_AUDIT.md) | Full codebase, security, licence, and gap audit |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md) | Phased platform roadmap and honest implementation status |
+| [`SUPPORTED_MODELS.md`](SUPPORTED_MODELS.md) | Evidence-backed hardware compatibility matrix |
+| [`registry/devices.json`](registry/devices.json) | Machine-readable device compatibility registry |
+| [`src/libricohwire/`](src/libricohwire/) | Shared error taxonomy, checked math, sanitization, and device quirks table |
+| [`tools/ricoh_probe.c`](tools/ricoh_probe.c) | Read-only quirks lookup and protocol dry-run CLI (`ricoh-probe`) |
+| [`tools/driverctl.py`](tools/driverctl.py) | Redacted diagnostics, report preview, registry & capture toolkit |
 | [`SYSTEM_DESIGN.md`](SYSTEM_DESIGN.md) | Comprehensive technical architecture & system design document |
 | [`rastertoricohddst.c`](rastertoricohddst.c) | Native universal C filter for Ricoh DDST laser printers |
 | [`rastertoricohlhpl.c`](rastertoricohlhpl.c) | Native C filter for Ricoh SP 150 series (LHPL protocol) |

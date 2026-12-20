@@ -6,20 +6,40 @@
 
 set -euo pipefail
 
-PRINTER_NAME="${1:-}"
+AUTO_YES=0
+PRINTER_NAME=""
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --yes|-y) AUTO_YES=1 ;;
+        --help|-h)
+            echo "Usage: $(basename "$0") [--yes] [printer-queue-name]"
+            exit 0
+            ;;
+        *) PRINTER_NAME="$1" ;;
+    esac
+    shift
+done
 
 if [ -z "$PRINTER_NAME" ]; then
-    # Automatically detect any registered Ricoh queue from CUPS
-    PRINTER_NAME=$(lpstat -p 2>/dev/null | grep -i "Ricoh" | awk '{print $2}' | head -1 || true)
+    PRINTER_NAME=$(lpstat -p 2>/dev/null | grep -iE "Ricoh|Lenovo" | awk '{print $2}' | head -1 || true)
 fi
 
 if [ -z "$PRINTER_NAME" ]; then
-    PRINTER_NAME="Ricoh_SP_200_DDST"
+    echo "Error: No Ricoh/Lenovo queue found. Pass a queue name explicitly: $0 <queue>"
+    exit 1
 fi
 
 echo "Target printer queue: '$PRINTER_NAME'"
 echo "Checking printer '$PRINTER_NAME' status..."
 lpstat -p "$PRINTER_NAME" -l 2>/dev/null || echo "Warning: Printer queue '$PRINTER_NAME' not found or CUPS not running."
+
+if [ "$AUTO_YES" -ne 1 ] && [ -t 0 ]; then
+    read -r -p "Send 1 physical test page to '$PRINTER_NAME'? [y/N] " REPLY
+    case "$REPLY" in
+        [Yy]*) ;;
+        *) echo "Cancelled."; exit 0 ;;
+    esac
+fi
 
 echo ""
 echo "Sending single test print page to '$PRINTER_NAME'..."

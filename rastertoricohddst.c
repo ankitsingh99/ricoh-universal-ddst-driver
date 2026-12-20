@@ -82,9 +82,13 @@ typedef struct {
 STATIC void buf_cb(unsigned char* d, size_t n, void* arg)
 {
     Buf* b = (Buf*)arg;
-    if (b->failed) return;
+    if (b->failed || n > SIZE_MAX - b->size) {
+        b->failed = 1;
+        return;
+    }
     if (b->size + n > b->cap) {
-        size_t new_cap = (b->size + n) * 2;
+        size_t needed = b->size + n;
+        size_t new_cap = (needed <= SIZE_MAX / 2) ? needed * 2 : needed;
         unsigned char* new_data = (unsigned char*)REALLOC(b->data, new_cap);
         if (!new_data) {
             fprintf(stderr, "ERROR: rastertoricohddst: Out of memory expanding buffer\n");
@@ -170,7 +174,7 @@ STATIC int write_page(unsigned char* bmp, unsigned w, unsigned h,
     const char* paper, int first_page,
     unsigned dpi, int copies, const char* tray)
 {
-    size_t initial_cap = (w * h / 16) + 4096;
+    size_t initial_cap = ((size_t)w * (size_t)h / 16) + 4096;
     if (initial_cap < (1 << 17)) initial_cap = (1 << 17);
 
     Buf buf = { (unsigned char*)MALLOC(initial_cap), 0, initial_cap, 0 };
@@ -216,7 +220,10 @@ STATIC int write_page(unsigned char* bmp, unsigned w, unsigned h,
         paper, w, h, dpi);
 
     fprintf(stdout, "@PJL SET IMAGELEN=%zu\r\n", buf.size);
-    fwrite(buf.data, 1, buf.size, stdout);
+    if (fwrite(buf.data, 1, buf.size, stdout) != buf.size || ferror(stdout)) {
+        free(buf.data);
+        return -1;
+    }
 
     /* DOTCOUNT + PAGESTATUS=END triggers paper feed/eject */
     unsigned long dots = count_dots(bmp, w, h);
@@ -363,6 +370,14 @@ int main(int argc, char* argv[])
         unsigned dpi = hdr.HWResolution[0];
         unsigned stride = hdr.cupsBytesPerLine;
 
+        size_t min_stride = (bpp == 1) ? ((size_t)w + 7) / 8 : (size_t)w * (bpp / 8);
+        if (w == 0 || h == 0 || (bpp != 1 && bpp != 8 && bpp != 24) || stride < min_stride || h > SIZE_MAX / stride) {
+            fprintf(stderr, "ERROR: rastertoricohddst: Invalid raster dimensions or stride\n");
+            cupsRasterClose(ras);
+            if (fd != 0) close(fd);
+            return 1;
+        }
+
         const char* paper = map_paper_name(hdr.PageSize[0], hdr.PageSize[1]);
         const char* tray = (hdr.MediaPosition == 1) ? "MANUAL" : "TRAY1";
         int duplex = (hdr.Duplex != 0);
@@ -373,7 +388,7 @@ int main(int argc, char* argv[])
             job_header_written = 1;
         }
 
-        unsigned char* bmp = (unsigned char*)MALLOC(stride * h);
+        unsigned char* bmp = (unsigned char*)MALLOC((size_t)stride * h);
         if (!bmp) {
             fprintf(stderr, "ERROR: rastertoricohddst: Out of memory allocating raster bitmap\n");
             cupsRasterClose(ras);
@@ -382,7 +397,13 @@ int main(int argc, char* argv[])
         }
 
         for (unsigned y = 0; y < h; y++) {
-            cupsRasterReadPixels(ras, bmp + y * stride, stride);
+            if (cupsRasterReadPixels(ras, bmp + (size_t)y * stride, stride) != stride) {
+                fprintf(stderr, "ERROR: rastertoricohddst: Short read on raster scanline %u\n", y);
+                free(bmp);
+                cupsRasterClose(ras);
+                if (fd != 0) close(fd);
+                return 1;
+            }
         }
 
         /* 1-bit monochrome conversion fallback if pipeline delivers 8-bit gray or 24-bit RGB */

@@ -70,24 +70,12 @@ The SP 150 series uses the LHPL protocol:
 6. **Trailing Cleanup**: `@PJL EOJ\r\n\x1b%-12345X\r\n`
 
 ### C. Ricoh Binary GDI Protocol (SP 210SU MFP Series)
-The SP 210SU MFP utilizes structured binary packet envelopes:
-1. **Job Start Packet (`GDIJ`)**:
-   - 16-byte fixed binary header with magic `'GDIJ'` (`0x4744494a`).
-   - Declares print job metadata, resolution, and session properties.
-2. **Page Start Packet (`GDIP`)**:
-   - 16-byte fixed binary header with magic `'GDIP'` (`0x47444950`).
-   - Sets page dimensions, margins, and paper attributes.
-3. **Striped Block Data Packets (`GDIB`)**:
-   - 16-byte fixed binary header with magic `'GDIB'` (`0x47444942`).
-   - Slices each page into horizontal bands of 256 scanlines.
-   - Encapsulates single-progression JBIG stream chunks.
-   - Strictly pads payload length to 32-byte boundaries (`0x00`) for hardware FIFO DMA alignment.
-4. **Block Trailer Packet (`JIDG`)**:
-   - Magic `'JIDG'` (`0x4a494447`).
-   - Signals completion of all page blocks and commits toner fusing and paper eject.
-5. **Job End Packet (`GJET`)**:
-   - Magic `'GJET'` (`0x474a4554`).
-   - Releases USB endpoint buffers and restores idle engine state.
+The SP 210SU MFP utilizes structured binary packet envelopes (matching `gdi/ricoh_gdi.h`):
+1. **Job Start Packet (`GDIJ`)**: 120-byte header with magic `'GDIJ'` (`0x4744494a`), copies, toner save, collate, and document title.
+2. **Job Setup Packet (`GJET`)**: 168-byte environment setup packet with magic `'GJET'` (`0x474a4554`), immediately following `GDIJ`.
+3. **Page Start Packet (`GDIP`)**: 64-byte header with magic `'GDIP'` (`0x47444950`), paper code, tray, media, pixel dimensions, margins, band count, and page size in micrometres.
+4. **Striped Block Data Packets (`GDIB`)**: 32-byte header with magic `'GDIB'` (`0x47444942`), slicing each page into 256-line horizontal bands with 32-byte padded JBIG1 payloads.
+5. **Job End Trailer (`JIDG`)**: 4-byte trailer `'JIDG'` (`0x4a494447`). Cancellation uses the 16-byte `'GDIC CANCEL     '` packet.
 
 ---
 

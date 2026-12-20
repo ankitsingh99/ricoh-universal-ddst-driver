@@ -328,8 +328,14 @@ int main(int argc, char **argv)
 
     output_path = getenv("RICOH_OUTPUT_FILE");
     if (output_path && *output_path) {
-        output = fopen(output_path, "wb");
+        int out_fd = open(output_path, O_WRONLY | O_CREAT | O_TRUNC
+#ifdef O_NOFOLLOW
+                          | O_NOFOLLOW
+#endif
+                          , 0600);
+        output = (out_fd >= 0) ? fdopen(out_fd, "wb") : NULL;
         if (!output) {
+            if (out_fd >= 0) close(out_fd);
             fprintf(stderr, "ERROR: rastertoricohgdi: cannot open safe output\n");
             if (input_fd != STDIN_FILENO)
                 close(input_fd);
@@ -353,7 +359,8 @@ int main(int argc, char **argv)
         uint16_t bands = ricoh_gdi_band_count(header.cupsHeight);
         uint8_t *bitmap = NULL;
 
-        if (!aligned_width || !bands || header.HWResolution[0] != 600 ||
+        if (!aligned_width || !bands || header.cupsHeight > UINT16_MAX ||
+            header.HWResolution[0] != 600 ||
             header.HWResolution[1] != 600 ||
             header.ImagingBoundingBox[3] > header.PageSize[1] ||
             !validate_raster_layout(&header))

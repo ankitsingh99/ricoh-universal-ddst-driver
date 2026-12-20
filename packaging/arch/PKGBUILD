@@ -1,0 +1,23 @@
+pkgname=ricoh-universal-ddst-driver
+pkgver=0.3.0
+pkgrel=1
+pkgdesc="Native CUPS raster filters (DDST, Binary GDI, LHPL) and RtScan scanner suite for Ricoh/Lenovo printers"
+arch=('x86_64' 'aarch64')
+url="https://github.com/ankitsingh99/ricoh-universal-ddst-driver"
+license=('MIT' 'GPL-2.0-or-later')
+depends=('cups' 'jbigkit' 'ghostscript' 'libusb')
+makedepends=('gcc' 'make')
+source=("${pkgname}-${pkgver}.tar.gz::${url}/archive/refs/tags/v${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+    cd "${srcdir}/${pkgname}-${pkgver}"
+    make all ricohwire probe
+}
+
+package() {
+    cd "${srcdir}/${pkgname}-${pkgver}"
+    make DESTDIR="${pkgdir}" install
+    install -Dm755 ricoh-probe "${pkgdir}/usr/bin/ricoh-probe"
+    install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}

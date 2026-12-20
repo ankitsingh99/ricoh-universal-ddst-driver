@@ -22,6 +22,7 @@ set -euo pipefail
 
 MODE="human"
 SUBMIT_ISSUE=0
+SANITIZE=1
 REPORT_FILE="unsupported_printer_report.md"
 while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -29,6 +30,8 @@ while [ "$#" -gt 0 ]; do
         --quiet|-q) MODE="quiet" ;;
         --report) MODE="report" ;;
         --submit) MODE="report"; SUBMIT_ISSUE=1 ;;
+        --sanitize) SANITIZE=1 ;;
+        --no-sanitize) SANITIZE=0 ;;
         --output|-o)
             shift
             REPORT_FILE="${1:-unsupported_printer_report.md}"
@@ -36,6 +39,14 @@ while [ "$#" -gt 0 ]; do
     esac
     shift
 done
+
+redact_text() {
+    if [ "$SANITIZE" -eq 1 ]; then
+        sed -E 's/([Ss][Ee][Rr][Ii][Aa][Ll]=)[^&[:space:]]+/\1<REDACTED>/g; s/("USB Serial Number" = ")[^"]+"/\1<REDACTED>"/g; s|/Users/[^/ ]+|/Users/<redacted>|g; s|/home/[^/ ]+|/home/<redacted>|g'
+    else
+        cat
+    fi
+}
 
 KNOWN_OEM_REGEX="ricoh|gestetner|lanier|savin|nashuatec|rex[- ]?rotary|nrg|infotec|lenovo.*(LJ2268|LJ2208|M7208|M7268|M100D|L100D)"
 LENOVO_LHPL_REGEX="LJ2268|LJ2208|M7208|M7268|M100D|L100D"
@@ -52,6 +63,8 @@ DETECTED_QUEUE=""
 DETECTED_FILTER=""
 DETECTED_SOURCE=""
 DETECTED_SCANNER="None"
+DETECTED_SUPPORT_STATUS="unknown"
+DETECTED_SCAN_STATUS="unknown"
 
 # ------------------------------------------------------------------------------
 # Discovery Layer 1: Query CUPS USB Backend directly for IEEE 1284 Device ID
@@ -161,28 +174,42 @@ classify_model() {
 
     if echo "$uri" | grep -qi "SP%20210SU\|SP210SU\|SP-210SU"; then
         DETECTED_MODEL="Ricoh SP 210SU MFP"
-        DETECTED_PROTOCOL="Binary GDI / DDST"
+        DETECTED_PROTOCOL="Binary GDI"
         DETECTED_FILTER="rastertoricohgdi"
         DETECTED_PPD="ppd/ricoh-sp210su.ppd"
         DETECTED_QUEUE="Ricoh_SP_210SU_GDI"
-        DETECTED_SCANNER="Supported (ricoh-scan / RtScan USB)"
+        DETECTED_SCANNER="Extrapolated (ricoh-scan / RtScan 05ca:044f; mock-tested only)"
+        DETECTED_SUPPORT_STATUS="implemented_unverified"
+        DETECTED_SCAN_STATUS="implemented_unverified"
     elif echo "$uri" | grep -qi "SP%20150\|SP150\|SP-150"; then
         DETECTED_MODEL="Ricoh SP 150 Series"
         DETECTED_PROTOCOL="LHPL"
         DETECTED_FILTER="rastertoricohlhpl"
         DETECTED_PPD="ppd/ricoh-sp150.ppd"
         DETECTED_QUEUE="Ricoh_SP_150_LHPL"
+        DETECTED_SUPPORT_STATUS="verified"
         if echo "$uri" | grep -qi "SU"; then
-            DETECTED_SCANNER="Supported (ricoh-scan / RtScan USB)"
+            DETECTED_SCANNER="Unknown (no matching PID in ricoh_usb_scanner.c)"
+            DETECTED_SCAN_STATUS="unknown"
         fi
-    elif echo "$uri" | grep -qiE "$LENOVO_LHPL_REGEX"; then
-        DETECTED_MODEL="Lenovo LJ2268 / LJ2208 / M7208 / M7268 / M100D / L100D (LHPL)"
+    elif echo "$uri" | grep -qiE "LJ2268"; then
+        DETECTED_MODEL="Lenovo LJ2268 (LHPL)"
         DETECTED_PROTOCOL="LHPL"
         DETECTED_FILTER="rastertoricohlhpl"
         DETECTED_PPD="ppd/ricoh-sp150.ppd"
         DETECTED_QUEUE="Lenovo_LHPL_Printer"
+        DETECTED_SUPPORT_STATUS="verified"
+        DETECTED_SCAN_STATUS="unsupported"
+    elif echo "$uri" | grep -qiE "$LENOVO_LHPL_REGEX"; then
+        DETECTED_MODEL="Lenovo LHPL Candidate (LJ2208/M7208/M7268/M100D/L100D)"
+        DETECTED_PROTOCOL="LHPL"
+        DETECTED_FILTER="rastertoricohlhpl"
+        DETECTED_PPD="ppd/ricoh-sp150.ppd"
+        DETECTED_QUEUE="Lenovo_LHPL_Printer"
+        DETECTED_SUPPORT_STATUS="protocol_candidate"
+        DETECTED_SCAN_STATUS="unknown"
         if echo "$uri" | grep -qiE "M7208|M7268|M100D"; then
-            DETECTED_SCANNER="Experimental MFP (USB scanner check needed)"
+            DETECTED_SCANNER="Unknown MFP (USB scanner capture needed)"
         fi
     elif echo "$uri" | grep -qi "SP%20100\|SP100\|SP-100"; then
         DETECTED_MODEL="Ricoh SP 100 Series"
@@ -190,17 +217,21 @@ classify_model() {
         DETECTED_FILTER="rastertoricohddst"
         DETECTED_PPD="ppd/ricoh-sp100.ppd"
         DETECTED_QUEUE="Ricoh_SP_100_DDST"
-        if echo "$uri" | grep -qi "SU\|SF"; then
-            DETECTED_SCANNER="Supported (ricoh-scan / RtScan USB)"
+        DETECTED_SUPPORT_STATUS="implemented_unverified"
+        if echo "$uri" | grep -qi "SU"; then
+            DETECTED_SCANNER="Extrapolated (ricoh-scan / RtScan 05ca:042c; mock-tested only)"
+            DETECTED_SCAN_STATUS="implemented_unverified"
         fi
     elif echo "$uri" | grep -qi "SP%20111\|SP111\|SP112\|SP%20110"; then
-        DETECTED_MODEL="Ricoh SP 110/111 Series"
+        DETECTED_MODEL="Ricoh SP 110/111/112 Series"
         DETECTED_PROTOCOL="DDST"
         DETECTED_FILTER="rastertoricohddst"
         DETECTED_PPD="ppd/ricoh-sp111.ppd"
         DETECTED_QUEUE="Ricoh_SP_111_DDST"
-        if echo "$uri" | grep -qi "SU\|SF"; then
-            DETECTED_SCANNER="Supported (ricoh-scan / RtScan USB)"
+        DETECTED_SUPPORT_STATUS="implemented_unverified"
+        if echo "$uri" | grep -qi "SU"; then
+            DETECTED_SCANNER="Extrapolated (ricoh-scan / RtScan 05ca:0448; mock-tested only)"
+            DETECTED_SCAN_STATUS="implemented_unverified"
         fi
     elif echo "$uri" | grep -qi "SP%20210\|SP210\|SP211\|SP212\|SP213\|SP220"; then
         DETECTED_MODEL="Ricoh SP 210 Series"
@@ -208,42 +239,56 @@ classify_model() {
         DETECTED_FILTER="rastertoricohddst"
         DETECTED_PPD="ppd/ricoh-sp210.ppd"
         DETECTED_QUEUE="Ricoh_SP_210_DDST"
-        if echo "$uri" | grep -qi "SU\|SF"; then
-            DETECTED_SCANNER="Supported (ricoh-scan / RtScan USB)"
-        fi
+        DETECTED_SUPPORT_STATUS="implemented_unverified"
+        DETECTED_SCAN_STATUS="unknown"
     elif echo "$uri" | grep -qi "SP%20230\|SP230"; then
         DETECTED_MODEL="Ricoh SP 230 Series"
         DETECTED_PROTOCOL="DDST"
         DETECTED_FILTER="rastertoricohddst"
         DETECTED_PPD="ppd/ricoh-sp230.ppd"
         DETECTED_QUEUE="Ricoh_SP_230_DDST"
-        if echo "$uri" | grep -qi "SF"; then
-            DETECTED_SCANNER="Supported (ricoh-scan / RtScan USB)"
-        fi
+        DETECTED_SUPPORT_STATUS="implemented_unverified"
+        DETECTED_SCAN_STATUS="unknown"
     elif echo "$uri" | grep -qi "SP%20310\|SP310\|SP311\|SP325\|SP3710"; then
         DETECTED_MODEL="Ricoh SP 310/325/3710 Series"
         DETECTED_PROTOCOL="DDST"
         DETECTED_FILTER="rastertoricohddst"
         DETECTED_PPD="ppd/ricoh-sp310.ppd"
         DETECTED_QUEUE="Ricoh_SP_310_DDST"
-        if echo "$uri" | grep -qi "SF"; then
-            DETECTED_SCANNER="Supported (ricoh-scan / RtScan USB)"
-        fi
-    elif echo "$uri" | grep -qi "SP%20200\|SP200\|SP201\|SP202\|SP203\|SP204"; then
-        DETECTED_MODEL="Ricoh SP 200 Series"
+        DETECTED_SUPPORT_STATUS="implemented_unverified"
+        DETECTED_SCAN_STATUS="unknown"
+    elif echo "$uri" | grep -qi "SP%20203\|SP203"; then
+        DETECTED_MODEL="Ricoh SP 203SFNw"
         DETECTED_PROTOCOL="DDST"
         DETECTED_FILTER="rastertoricohddst"
         DETECTED_PPD="ppd/ricoh-sp200.ppd"
         DETECTED_QUEUE="Ricoh_SP_200_DDST"
-        if echo "$uri" | grep -qi "SU\|SF"; then
-            DETECTED_SCANNER="Supported (ricoh-scan / RtScan USB)"
-        fi
+        DETECTED_SUPPORT_STATUS="verified"
+        DETECTED_SCAN_STATUS="unknown"
+    elif echo "$uri" | grep -qi "SP%20200\|SP200"; then
+        DETECTED_MODEL="Ricoh SP 200"
+        DETECTED_PROTOCOL="DDST"
+        DETECTED_FILTER="rastertoricohddst"
+        DETECTED_PPD="ppd/ricoh-sp200.ppd"
+        DETECTED_QUEUE="Ricoh_SP_200_DDST"
+        DETECTED_SUPPORT_STATUS="verified"
+        DETECTED_SCAN_STATUS="unsupported"
+    elif echo "$uri" | grep -qi "SP201\|SP202\|SP204"; then
+        DETECTED_MODEL="Ricoh SP 201/202/204 Series"
+        DETECTED_PROTOCOL="DDST"
+        DETECTED_FILTER="rastertoricohddst"
+        DETECTED_PPD="ppd/ricoh-sp200.ppd"
+        DETECTED_QUEUE="Ricoh_SP_200_DDST"
+        DETECTED_SUPPORT_STATUS="implemented_unverified"
+        DETECTED_SCAN_STATUS="unknown"
     elif [ -n "$uri" ]; then
-        DETECTED_MODEL="Ricoh Laser Printer (Generic DDST)"
-        DETECTED_PROTOCOL="DDST"
-        DETECTED_FILTER="rastertoricohddst"
-        DETECTED_PPD="ppd/ricoh-sp200.ppd"
-        DETECTED_QUEUE="Ricoh_SP_200_DDST"
+        DETECTED_MODEL="Unknown Ricoh/OEM USB Device (Candidate DDST)"
+        DETECTED_PROTOCOL="unknown"
+        DETECTED_FILTER="none"
+        DETECTED_PPD="none"
+        DETECTED_QUEUE="none"
+        DETECTED_SUPPORT_STATUS="protocol_candidate"
+        DETECTED_SCAN_STATUS="unknown"
     fi
 }
 
@@ -288,7 +333,11 @@ generate_unsupported_report() {
     elif [ -z "$usb_devices" ] && command -v lsusb >/dev/null 2>&1; then
         usb_devices="$(lsusb 2>/dev/null || true)"
     fi
-    [ -z "$usb_devices" ] && usb_devices="None detected (ensure printer is powered on and connected via USB)"
+    if [ -n "$usb_devices" ]; then
+        usb_devices="$(printf '%s\n' "$usb_devices" | redact_text)"
+    else
+        usb_devices="None detected (ensure printer is powered on and connected via USB)"
+    fi
 
     local cups_log=""
     if [ -r /var/log/cups/error_log ]; then
@@ -380,25 +429,36 @@ if [ "${BASH_SOURCE[0]}" = "${0}" ]; then
         generate_unsupported_report
     elif [ "$MODE" = "json" ]; then
         if [ -n "$DETECTED_MODEL" ]; then
-            cat << EOF
-{
-  "status": "detected",
-  "model": "$DETECTED_MODEL",
-  "protocol": "$DETECTED_PROTOCOL",
-  "filter": "$DETECTED_FILTER",
-  "ppd": "$DETECTED_PPD",
-  "queue": "$DETECTED_QUEUE",
-  "device_uri": "$DETECTED_URI",
-  "discovery_source": "$DETECTED_SOURCE",
-  "scanner": "$DETECTED_SCANNER",
-  "scanner_supported": $([ "$DETECTED_SCANNER" != "None" ] && echo "true" || echo "false")
-}
-EOF
+            local safe_uri
+            safe_uri="$(printf '%s' "$DETECTED_URI" | redact_text)"
+            if command -v python3 >/dev/null 2>&1; then
+                python3 - "$DETECTED_MODEL" "$DETECTED_PROTOCOL" "$DETECTED_FILTER" "$DETECTED_PPD" "$DETECTED_QUEUE" "$safe_uri" "$DETECTED_SOURCE" "$DETECTED_SCANNER" "$DETECTED_SUPPORT_STATUS" "$DETECTED_SCAN_STATUS" << 'PYEOF'
+import json, sys
+model, proto, flt, ppd, queue, uri, src, scanner, support_status, scan_status = sys.argv[1:11]
+print(json.dumps({
+    "status": "detected",
+    "model": model,
+    "protocol": proto,
+    "filter": flt,
+    "ppd": ppd,
+    "queue": queue,
+    "device_uri": uri,
+    "discovery_source": src,
+    "support_status": support_status,
+    "scan_status": scan_status,
+    "scanner": scanner,
+    "scanner_supported": scan_status in ("verified", "implemented_unverified"),
+}, indent=2))
+PYEOF
+            else
+                echo '{"status":"detected","model":"'"${DETECTED_MODEL//\"/\\\"}"'","support_status":"'"$DETECTED_SUPPORT_STATUS"'"}'
+            fi
         else
             cat << 'EOF'
 {
   "status": "not_detected",
-  "message": "No active supported USB or network printer currently detected. Run './detect_printer.sh --report' to generate a GitHub issue with your device details and logs."
+  "support_status": "unknown",
+  "message": "No active supported USB or network printer currently detected. Run './detect_printer.sh --report' to generate a redacted diagnostic report."
 }
 EOF
         fi
@@ -422,7 +482,9 @@ EOF
             echo "  Queue Name:       $DETECTED_QUEUE"
             echo "  Device URI:       $DETECTED_URI"
             echo "  Discovery Source: $DETECTED_SOURCE"
+            echo "  Support Status:   $DETECTED_SUPPORT_STATUS"
             echo "  Scanner Engine:   $DETECTED_SCANNER"
+            echo "  Scanner Status:   $DETECTED_SCAN_STATUS"
             echo "=================================================================="
             echo "To register this printer queue automatically, run:"
             echo "  sudo ./setup.sh"

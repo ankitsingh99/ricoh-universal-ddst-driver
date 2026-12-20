@@ -292,12 +292,24 @@ void ricoh_device_lock_init(RicohDeviceLock *lock)
         lock->fd = -1;
 }
 
+static void build_lock_path(char *buf, size_t buf_size)
+{
+    const char *runtime_dir = getenv("XDG_RUNTIME_DIR");
+    if (runtime_dir && runtime_dir[0] == '/') {
+        int n = snprintf(buf, buf_size, "%s/com.ricoh.sp210su.device.lock", runtime_dir);
+        if (n > 0 && (size_t)n < buf_size)
+            return;
+    }
+    snprintf(buf, buf_size, "/tmp/com.ricoh.sp210su.%lu.lock", (unsigned long)getuid());
+}
+
 static RicohResultCode device_lock_acquire(void *context,
                                            unsigned timeout_ms)
 {
     RicohDeviceLock *lock = context;
     unsigned waited_ms = 0;
     struct stat status;
+    char lock_path[PATH_MAX];
 
     if (!lock || lock->fd >= 0)
         return RICOH_RESULT_INVALID_ARGUMENT;
@@ -305,8 +317,9 @@ static RicohResultCode device_lock_acquire(void *context,
         ((legacy_busy_check && legacy_busy_check(legacy_busy_context)) ||
          (!legacy_busy_check && ricoh_legacy_cups_jobs_active(NULL))))
         return RICOH_RESULT_BUSY;
-    lock->fd = open(RICOH_LOCK_PATH,
-                    O_RDONLY | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0666);
+    build_lock_path(lock_path, sizeof(lock_path));
+    lock->fd = open(lock_path,
+                    O_RDONLY | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0600);
     if (lock->fd < 0)
         return errno == EACCES ? RICOH_RESULT_ACCESS_DENIED
                               : RICOH_RESULT_BUSY;

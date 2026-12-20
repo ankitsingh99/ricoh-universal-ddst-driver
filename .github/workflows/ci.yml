@@ -64,6 +64,17 @@ jobs:
         run: |
           make test-scanner
 
+      - name: Run Registry, Golden Fixture, and driverctl Tests
+        run: |
+          make test-registry
+          make test-golden
+          make test-driverctl
+
+      - name: Run Sanitizers (ASan/UBSan) and Fuzz Smoke Harness
+        if: runner.os == 'Linux'
+        run: |
+          make test-sanitizers
+
       - name: Run Unit & Integration Test Suite with 95%+ Coverage Assertion
         run: |
           make test-coverage
@@ -72,7 +83,7 @@ jobs:
         run: |
           make test-os
 
-      - name: Build Universal Driver Binaries & Scanner
+      - name: Build Universal Driver Binaries, libricohwire, ricoh-probe & Scanner
         run: |
           make clean
           make CFLAGS="-O2 -Wall -Wextra -Werror" all
@@ -83,7 +94,8 @@ jobs:
           test -f rastertoricohjbig
           test -f rastertoricohlhpl
           test -f rastertoricohgdi
-          file rastertoricohddst rastertoricohjbig rastertoricohlhpl rastertoricohgdi
+          test -f ricoh-probe
+          file rastertoricohddst rastertoricohjbig rastertoricohlhpl rastertoricohgdi ricoh-probe
 
       - name: Test Package Generation
         run: |

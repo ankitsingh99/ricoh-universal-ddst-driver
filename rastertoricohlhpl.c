@@ -71,9 +71,13 @@ typedef struct {
 STATIC void jbig_buf_cb(unsigned char* d, size_t n, void* arg)
 {
     Buf* b = (Buf*)arg;
-    if (b->failed) return;
+    if (b->failed || n > SIZE_MAX - b->size) {
+        b->failed = 1;
+        return;
+    }
     if (b->size + n > b->cap) {
-        size_t new_cap = (b->size + n) * 2;
+        size_t needed = b->size + n;
+        size_t new_cap = (needed <= SIZE_MAX / 2) ? needed * 2 : needed;
         if (new_cap < 65536) new_cap = 65536;
         unsigned char* new_data = (unsigned char*)REALLOC(b->data, new_cap);
         if (!new_data) {
@@ -209,16 +213,39 @@ STATIC void write_lhpl_ep(void)
     fwrite(cmd, 1, sizeof(cmd), stdout);
 }
 
+STATIC void sanitize_pjl_attr(const char* src, char* dst, size_t dst_size, const char* fallback)
+{
+    size_t out = 0;
+    if (src) {
+        for (size_t i = 0; src[i] != '\0' && out + 1 < dst_size; i++) {
+            unsigned char c = (unsigned char)src[i];
+            if (c >= 0x20 && c <= 0x7e && c != '\\' && c != '"') {
+                dst[out++] = (char)c;
+            }
+        }
+    }
+    dst[out] = '\0';
+    if (out == 0 && fallback) {
+        strncpy(dst, fallback, dst_size - 1);
+        dst[dst_size - 1] = '\0';
+    }
+}
+
 /* Emit PJL Job Header switching to LHPL */
 STATIC void write_job_header(int copies, unsigned dpi, const char* user, const char* title)
 {
     time_t     now = time(NULL);
     struct tm* t = LOCALTIME(&now);
+    char safe_user[64];
+    char safe_title[128];
+
+    sanitize_pjl_attr(user, safe_user, sizeof(safe_user), "lp");
+    sanitize_pjl_attr(title, safe_title, sizeof(safe_title), "printjob");
 
     fputs("\x1b%-12345X@PJL JOB NAME=PRINTER\r\n", stdout);
     fprintf(stdout, "@PJL SET JOBATTR=HST:localhost\r\n");
-    fprintf(stdout, "@PJL SET JOBATTR=USR:%s\r\n", (user && user[0]) ? user : "lp");
-    fprintf(stdout, "@PJL SET JOBATTR=DOC:%s\r\n", (title && title[0]) ? title : "printjob");
+    fprintf(stdout, "@PJL SET JOBATTR=USR:%s\r\n", safe_user);
+    fprintf(stdout, "@PJL SET JOBATTR=DOC:%s\r\n", safe_title);
 
     if (t) {
         fprintf(stdout,
@@ -317,6 +344,15 @@ int main(int argc, char* argv[])
         }
 
         if (cups_w == 0 || cups_h == 0) continue;
+        size_t min_stride = (bpp == 1) ? ((size_t)cups_w + 7) / 8 : (size_t)cups_w * (bpp / 8);
+        if ((bpp != 1 && bpp != 8 && bpp != 24 && bpp != 32) ||
+            stride_in < min_stride ||
+            cups_h > UINT32_MAX - LHPL_TOP_PAD_ROWS) {
+            fprintf(stderr, "ERROR: rastertoricohlhpl: Invalid raster format or dimensions\n");
+            cupsRasterClose(ras);
+            if (fd != 0) close(fd);
+            return 1;
+        }
 
         if (!job_header_written) {
             write_job_header(copies, dpi, user, title);
@@ -335,6 +371,12 @@ int main(int argc, char* argv[])
             max_copy_px = cups_w;
         }
         unsigned total_h = cups_h + LHPL_TOP_PAD_ROWS;
+        if ((size_t)total_h > SIZE_MAX / out_bpl) {
+            fprintf(stderr, "ERROR: rastertoricohlhpl: Page bitmap size overflow\n");
+            cupsRasterClose(ras);
+            if (fd != 0) close(fd);
+            return 1;
+        }
 
         size_t total_buf_size = (size_t)total_h * out_bpl;
         unsigned char* page_buf = (unsigned char*)CALLOC(total_h, out_bpl);
