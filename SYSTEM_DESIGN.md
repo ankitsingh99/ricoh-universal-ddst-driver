@@ -8,7 +8,7 @@ Ricoh consumer and workgroup laser printers are host-based ("GDI") devices that 
 - **DDST Engines (SP 100, 111, 200, 210, 230, 310 series)**: Encapsulate compressed raster data in ITU-T T.82 JBIG1 format with HP-PJL directives (`@PJL SET COMPRESS=JBIG`, `IMAGELEN`, and hardware `DOTCOUNT` popcounts).
 - **LHPL Engines (SP 150 series, Lenovo LJ2268/M100D/L100D OEM)**: Encapsulate compressed raster data in pristine ITU-T T.85 single-progression JBIG format wrapped in fixed 64-byte binary packet frames (`@sj`, `@sp`, `@ep`) verified with 1-byte XOR checksums.
 - **Binary GDI Engines (SP 210SU MFP series)**: Encapsulate 256-line striped JBIG payloads within structured binary packet envelopes (`GDIJ`, `GDIP`, `GDIB`, `JIDG`, `GJET`) with 32-byte payload padding and 16-byte fixed headers.
-- **Multifunction Scanner Subsystem (RtScan / SP 210SU MFP)**: Provides USB bulk-transfer scanning via custom reverse-engineered protocol framing on endpoints `0x02` (OUT) and `0x81` (IN), supporting 300/600 DPI, Grayscale and Color modes, hardware LUT calibration, sensor row-inversion, and both CLI (`ricoh-scan`) and Web UI integration.
+- **Multifunction Scanner Subsystem (RtScan / SP 210SU MFP)**: Provides USB bulk-transfer scanning via custom reverse-engineered protocol framing on endpoints `0x02` (OUT) and `0x82` (IN), supporting 300/600 DPI, Grayscale and Color modes, hardware LUT calibration, sensor row-inversion, and both CLI (`ricoh-scan`) and Web UI integration.
 
 This document details the complete end-to-end architecture, protocol reverse-engineering findings, hardware model extrapolation, network/mobile printing subsystem (AirPrint & IPP), scanner pipeline, spool queue state machines, sandboxing models, and validation strategies.
 
@@ -69,7 +69,7 @@ flowchart TD
         ScanWeb["Web Interface Scanner\n(/scan & /api/scan)"]
         ScanCLI["CLI Utility: ricoh-scan\n(--resolution, --mode, --format)"]
         ScanLib["Core Scanner Library: libricohscanner.a\n(ricoh_protocol, ricoh_runtime, ricoh_image)"]
-        ScanUSB["USB Transport Engine\n(Endpoints: 0x02 OUT / 0x81 IN)"]
+        ScanUSB["USB Transport Engine\n(Endpoints: 0x02 OUT / 0x82 IN)"]
     end
 
     subgraph HardwareTier["I/O Backend & Hardware Tier"]
@@ -327,7 +327,7 @@ The multifunction printer models (e.g. Ricoh SP 210SU MFP) combine a laser print
 ### 5.1 USB Endpoint Architecture
 The scanner hardware communicates over dedicated USB bulk transfer endpoints on the Ricoh vendor interface:
 - **Command / Control Endpoint**: `0x02` (Bulk OUT)
-- **Data Acquisition Endpoint**: `0x81` (Bulk IN)
+- **Data Acquisition Endpoint**: `0x82` (Bulk IN)
 
 ```mermaid
 sequenceDiagram
@@ -342,7 +342,7 @@ sequenceDiagram
     USB->>MFP: Claim Interface 0
     Driver->>USB: Send Opcode 0x01 (Probe / Handshake)
     USB->>MFP: Bulk OUT (Endpoint 0x02, 64-byte frame)
-    MFP-->>USB: Bulk IN (Endpoint 0x81, Status OK)
+    MFP-->>USB: Bulk IN (Endpoint 0x82, Status OK)
     
     Note over Driver,MFP: Hardware Calibration & Sensor Warmup
     Driver->>USB: Send Opcode 0x02 (Lamp On & Calibration LUT)
@@ -356,7 +356,7 @@ sequenceDiagram
     loop Stream Raw Image Chunks
         Driver->>USB: Send Opcode 0x04 (Read Chunk)
         USB->>MFP: Bulk OUT (0x02)
-        MFP-->>USB: Bulk IN (0x81, Raw Pixel Bytes)
+        MFP-->>USB: Bulk IN (0x82, Raw Pixel Bytes)
         Driver->>Driver: Invert CCD Row Order & Apply LUT
     end
     
@@ -370,7 +370,7 @@ All scanner commands are framed into 64-byte packets with a 1-byte XOR checksum 
 - **`0x01` (Initialize & Probe)**: Verifies ASIC presence, firmware version, and optical carriage readiness.
 - **`0x02` (Calibrate & Lamp Control)**: Ignites the cold cathode/LED lamp, homes the carriage, and uploads shading correction lookup tables (LUT).
 - **`0x03` (Start Scan)**: Transmits target scanning area ($X_0, Y_0, X_1, Y_1$), optical resolution (300 or 600 DPI), and color depth.
-- **`0x04` (Fetch Chunk)**: Triggers bulk IN transfers on endpoint `0x81` to drain the optical sensor's FIFO buffer.
+- **`0x04` (Fetch Chunk)**: Triggers bulk IN transfers on endpoint `0x82` to drain the optical sensor's FIFO buffer.
 - **`0x05` (Status Query)**: Polls motor state, paper presence, and lid sensor.
 - **`0x06` (Cancel Scan)**: Immediately decelerates stepper motor and aborts active transfer.
 - **`0x07` (Home Carriage)**: Repositions the optical head to the optical home switch.

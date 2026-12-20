@@ -15,9 +15,15 @@ Consumer and SMB Ricoh laser printers lack official Linux and BSD/macOS drivers 
 
 > [!IMPORTANT]
 > **Hardware Testing & Model Support Status**
-> - **Tested Hardware**: This driver has been physically tested and verified with the **Ricoh SP 200** printer, the **Ricoh SP 203SFNw** (macOS USB, verified by **[@o-sokhan](https://github.com/o-sokhan)**), and LHPL support was extended to and verified on the **Lenovo LJ2268** on **macOS Apple Silicon (ARM64)** by **Hongbin Yu ([@glamic](https://github.com/glamic))** and on **Linux (Ubuntu 26.04 x86_64, CUPS 2.4.16, A4 & A5)** by **Keith Leong ([@keithubyte](https://github.com/keithubyte))**.
-> - **Extrapolated Models**: Support for other models (SP 100, SP 110/111/112, SP 150, SP 210, SP 230, and SP 310 series) has been **extrapolated** from DDST and LHPL protocol specifications and reverse-engineered packet captures, but has **not yet been physically tested on those individual models** by the maintainer.
-> - **Community Testing & Discussions**: If you use this driver with other Ricoh models and encounter any issues or errors, please [**Open a Discussion on GitHub**](https://github.com/ankitsingh99/ricoh-universal-ddst-driver/discussions) or submit an issue so we can help and refine compatibility.
+> - **Tested Hardware (Printing)**:
+>   - **Ricoh SP 200**: USB printing verified on macOS (Apple Silicon) and Linux.
+>   - **Ricoh SP 203SFNw**: USB printing verified on macOS by **[@o-sokhan](https://github.com/o-sokhan)**.
+>   - **Lenovo LJ2268**: LHPL USB printing verified on **macOS Apple Silicon (ARM64)** by **Hongbin Yu ([@glamic](https://github.com/glamic))** and on **Linux (Ubuntu 26.04 x86_64, CUPS 2.4.16, A4 & A5)** by **Keith Leong ([@keithubyte](https://github.com/keithubyte))**.
+> - **Extrapolated Models (Printing & Scanning)**:
+>   - Other print models (SP 100, SP 110/111/112, SP 150, SP 210/210SU, SP 230, SP 310 series, and remaining Lenovo/OEM clones) are **extrapolated** from DDST, Binary GDI, and LHPL protocol specifications and reverse-engineered packet captures, and have **not yet been physically tested** by the maintainer.
+>   - **Scanner (`ricoh-scan`)**: The RtScan USB scanner tool (`05ca:044f` SP 210SU/211SU/212SU/213SU, `05ca:042c` Aficio SP 100SU, `05ca:0448` Aficio SP 111SU/112SU) is verified against protocol/mock test suites (`make test-scanner`), but **no physical hardware scan has been saved and reported yet** on macOS or Linux.
+> - **Recommended Release**: Use **`v0.3.0`** (or newer) for LHPL models (SP 150 / Lenovo LJ2268), Binary GDI (`rastertoricohgdi`), and `ricoh-scan` scanning support.
+> - **Community Testing & Discussions**: If you use this driver with other Ricoh models (printing or scanning) and encounter any issues or have a successful test to report, please [**Open a Discussion on GitHub**](https://github.com/ankitsingh99/ricoh-universal-ddst-driver/discussions) or submit an issue (`./detect_printer.sh --report`).
 > - **Contributions**: Community contributions (hardware verification reports, USB packet captures, and pull requests) are warmly welcomed!
 
 > [!NOTE]
@@ -62,9 +68,9 @@ The suite accepts standard CUPS raster (`application/vnd.cups-raster`) and route
    - Encodes data via standard ITU-T T.85 single-progression JBIG compression with $L_0=128$ stripe height, SDRST resets, and 128 blank top-padding scanlines to prevent engine stall.
 
 4. **Multifunction Scanner Subsystem (`ricoh-scan` & `libricohscanner.a`)**:
-   - Reverse-engineered proprietary Ricoh "RtScan" USB scanner protocol over bulk endpoints (`0x02` OUT / `0x81` IN, Vendor `05ca`).
-   - Supports optical flatbed scanning at **300 & 600 DPI** in **Grayscale (8-bit)** and **Color (24-bit RGB)**.
-   - Built-in sensor calibration, reversible scanline decoding, and atomic file commit.
+   - Reverse-engineered proprietary Ricoh "RtScan" USB scanner protocol over bulk endpoints (`0x02` OUT / `0x82` IN, Vendor `05ca`, Product IDs `0x044f` SP 210SU–213SU, `0x042c` SP 100SU, `0x0448` SP 111SU–112SU).
+   - Supports optical flatbed scanning at **300 & 600 DPI** in **Grayscale (8-bit PGM)** and **Color (24-bit RGB PPM)**.
+   - Built-in sensor calibration, reversible scanline decoding, and atomic file commit (`ricoh-scan scan -o scan.ppm --res 300 --mode color`).
    - Accessible via command line (`ricoh-scan`), Web Portal (`/scan`), and eSCL/AirScan network bridges.
 
 ---
@@ -456,8 +462,8 @@ All generated packages and checksums will be saved to the `dist/` directory.
 ### Automated Publishing via GitHub Actions
 Creating and pushing a git release tag automatically triggers the Release CI workflow:
 ```bash
-git tag v0.2.0
-git push origin v0.2.0
+git tag v0.3.0
+git push origin v0.3.0
 ```
 The workflow will compile binaries for Ubuntu and macOS, generate Debian packages (`.deb`), macOS installer packages (`.pkg`), standalone archives (`.tar.gz`), compute SHA-256 checksums, and publish them to GitHub Releases.
 

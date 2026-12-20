@@ -15,7 +15,7 @@ SCAN_LIB       = libricohscanner.a
 SRC            = rastertoricohddst.c
 PPD_DIR_SRC    = ppd
 PRINTER       ?= Ricoh_SP_200_DDST
-VERSION       ?= 0.1.0
+VERSION       ?= 0.3.0
 DIST_DIR      ?= dist
 
 # Universal include and library paths for Linux, BSDs, and macOS (Intel & Apple Silicon)

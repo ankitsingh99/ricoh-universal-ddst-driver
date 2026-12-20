@@ -429,7 +429,7 @@ EOF
             if [ "$DETECTED_SCANNER" != "None" ]; then
                 echo ""
                 echo "Scanner Ready! To scan from terminal or launch scanning daemon:"
-                echo "  ricoh-scan scan -o scan.png --res 300 --mode color"
+                echo "  ricoh-scan scan -o scan.ppm --res 300 --mode color"
             fi
         else
             echo "  Status:           NO SUPPORTED PRINTER DETECTED"
