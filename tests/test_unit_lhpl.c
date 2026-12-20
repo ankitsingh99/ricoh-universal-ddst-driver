@@ -181,7 +181,8 @@ int main(int argc, char* argv[])
         ph.PageSize[0] = 595; ph.PageSize[1] = 842;
         ph.cupsWidth = 64; ph.cupsHeight = 8;
         ph.cupsBitsPerPixel = 16; /* unsupported */
-        ph.cupsBitsPerColor = 8; ph.cupsNumColors = 1;
+        ph.cupsBitsPerColor = 16; ph.cupsNumColors = 1;
+        ph.cupsColorSpace = CUPS_CSPACE_K;
         ph.cupsBytesPerLine = 128;
         assert(cupsRasterWriteHeader2(out_ras, &ph) != 0);
         cupsRasterClose(out_ras);
