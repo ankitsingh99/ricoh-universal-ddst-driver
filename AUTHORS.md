@@ -19,6 +19,7 @@ This project is maintained by the open-source printing community.
 - **Markus Kuhn**: For creating `jbigkit` (`libjbig`), the open-source ITU-T T.82 JBIG1 bi-level image compression library used to encode the raster streams.
 - **Oleh Sokhan ([@o-sokhan](https://github.com/o-sokhan))**: For macOS `cgpdftoraster` margin padding (`pad_to_page`, verified on SP 203SFNw), JBIG OOM job abort handling, legacy SP 200 PPD collision fix, and DDST paper sizes (A5, A6, JIS B5, Executive).
 - **Hongbin Yu ([@glamic](https://github.com/glamic))**: For extending and verifying native LHPL support on Lenovo LJ2268 (macOS Apple Silicon ARM64).
+- **Keith Leong ([@keithubyte](https://github.com/keithubyte))**: For verifying Lenovo LJ2268 on Linux (Ubuntu 26.04 x86_64) and contributing the `rastertoricohlhpl` A5 physical page size & centering patch ([#9](https://github.com/ankitsingh99/ricoh-universal-ddst-driver/issues/9)).
 - **Maxim ([@maxrys](https://github.com/maxrys))**: For the Ricoh SP 150SU compatibility report and official macOS `.app` filter workaround.
 - **The OpenPrinting & CUPS Project**: For maintaining the Linux and macOS standard printing stacks and documentation.
 - **Artificial Intelligence (AI) Assistance**: Utilized in protocol analysis, codebase modernization, multi-model extrapolation, and documentation structuring.
