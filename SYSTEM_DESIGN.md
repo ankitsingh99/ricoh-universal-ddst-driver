@@ -2,7 +2,7 @@
 
 ## 1. Executive Summary & Purpose
 
-The **Ricoh Universal DDST/GDI/LHPL CUPS Driver Suite** is a modular, high-performance native raster filter, network print server, multifunction document scanner subsystem, and Adobe-compliant PostScript Printer Description (PPD) driver system. It supports Ricoh DDST (Device Driver String Translation), host-based Binary GDI, and Ricoh LHPL (Low-End Host-based Page Language) monochrome laser printers and multifunction printers (MFPs) on **Linux** (Debian, Ubuntu, Fedora, openSUSE, Arch, Alpine, Void, Gentoo), **FreeBSD**, **OpenBSD**, **NetBSD**, **DragonFly BSD**, **macOS** (Apple Silicon M1/M2/M3/M4 & Intel x86_64), and **Solaris/illumos**.
+The **Ricoh Universal DDST/GDI/LHPL CUPS Driver Suite** is a modular, high-performance native raster filter, network print server, multifunction document scanner subsystem, and Adobe-compliant PostScript Printer Description (PPD) driver system. It supports Ricoh DDST (Device Driver String Translation), host-based Binary GDI, and Ricoh LHPL (Low-End Host-based Page Language) monochrome laser printers and multifunction printers (MFPs) on **Linux** (Debian, Ubuntu, Fedora, openSUSE, Arch, Alpine, Void, Gentoo), **FreeBSD**, **OpenBSD**, **NetBSD**, **DragonFly BSD**, **macOS** (Apple Silicon & Intel x86_64), and **Solaris/illumos**.
 
 Ricoh consumer and workgroup laser printers are host-based ("GDI") devices that lack on-board PostScript (PS) or PCL interpreters. Instead of rendering page description languages in hardware, they require the host operating system to rasterize documents into 1-bit monochrome bitmaps, compress the pixels, and encapsulate the payload within hardware-specific framing sequences:
 - **DDST Engines (SP 100, 111, 200, 210, 230, 310 series)**: Encapsulate compressed raster data in ITU-T T.82 JBIG1 format with HP-PJL directives (`@PJL SET COMPRESS=JBIG`, `IMAGELEN`, and hardware `DOTCOUNT` popcounts).
@@ -465,13 +465,13 @@ lpadmin -p <QueueName> -o printer-is-shared=true -o printer-error-policy=retry-c
 
 | Series | Models | Protocol / Filter | Max Resolution | Duplex | Trays | Supported PPD | Scanner Support |
 |---|---|---|---|---|---|---|---|
-| **SP 100** | SP 100, 100e, 100SU, 100SF | DDST (`rastertoricohddst`) | 600 DPI | Manual | Tray 1 | `ppd/ricoh-sp100.ppd` | No |
-| **SP 110** | SP 110, 111, 112, SU, SF | DDST (`rastertoricohddst`) | 1200x600 DPI | Manual | Tray 1, Manual | `ppd/ricoh-sp111.ppd` | No |
+| **SP 100** | SP 100, 100e, 100SU, 100SF | DDST (`rastertoricohddst`) | 600 DPI | Manual | Tray 1 | `ppd/ricoh-sp100.ppd` | Extrapolated (SP 100SU `05ca:042c`) |
+| **SP 110** | SP 110, 111, 112, SU, SF | DDST (`rastertoricohddst`) | 1200x600 DPI | Manual | Tray 1, Manual | `ppd/ricoh-sp111.ppd` | Extrapolated (SP 111SU/112SU `05ca:0448`) |
 | **SP 150** | SP 150, 150w, 150SU, 150SUw | LHPL (`rastertoricohlhpl`) | 600 DPI | Manual | Tray 1 | `ppd/ricoh-sp150.ppd` | No |
-| **Lenovo OEM** | Lenovo LJ2268, M100D, L100D | LHPL (`rastertoricohlhpl`) | 600 DPI | Manual | Tray 1 | `ppd/ricoh-sp150.ppd` | No |
+| **Lenovo OEM** | Lenovo LJ2268, LJ2208, M7208, M7268, M100D, L100D | LHPL (`rastertoricohlhpl`) | 600 DPI | Manual | Tray 1 | `ppd/ricoh-sp150.ppd` | No |
 | **SP 200** | SP 200, 201N/NW, 202, 203, 204 | DDST (`rastertoricohddst`) | 1200x600 DPI | Manual | Tray 1, Manual | `ppd/ricoh-sp200.ppd` | No |
 | **SP 210** | SP 210, 211, 212, 213, 220 | DDST (`rastertoricohddst`) | 1200x600 DPI | Manual | Tray 1, Manual | `ppd/ricoh-sp210.ppd` | No |
-| **SP 210SU** | SP 210SU, 212SUw MFP | Binary GDI (`rastertoricohgdi`) | 1200x600 DPI | Manual | Tray 1, Manual | `ppd/ricoh-sp210su.ppd` | **Yes** (RtScan CLI & Web) |
+| **SP 210SU** | SP 210SU, 212SUw MFP | Binary GDI (`rastertoricohgdi`) | 1200x600 DPI | Manual | Tray 1, Manual | `ppd/ricoh-sp210su.ppd` | Extrapolated (`05ca:044f`, RtScan CLI & Web) |
 | **SP 230** | SP 230DNw, 230SFNw | DDST (`rastertoricohddst`) | 1200x600 DPI | Auto Duplex | Tray 1, Manual | `ppd/ricoh-sp230.ppd` | No |
 | **SP 310** | SP 310DN, 311DN/SFN, 325, 3710 | DDST (`rastertoricohddst`) | 1200x600 DPI | Auto Duplex | Tray 1, Tray 2, Manual | `ppd/ricoh-sp310.ppd` | No |
 

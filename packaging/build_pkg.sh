@@ -5,7 +5,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VERSION="${1:-$(git describe --tags --always 2>/dev/null | sed 's/^v//' || echo "0.1.0")}"
+VERSION="${1:-$(git describe --tags --always 2>/dev/null | sed 's/^v//' || echo "0.3.0")}"
 PKG_OUTPUT_DIR="${2:-${SCRIPT_DIR}/dist}"
 mkdir -p "${PKG_OUTPUT_DIR}"
 PKG_OUTPUT_DIR="$(cd "${PKG_OUTPUT_DIR}" && pwd)"

@@ -100,7 +100,7 @@ make detect
 
 - **Linux**: Debian, Ubuntu, Linux Mint, Pop!_OS, Raspberry Pi OS (ARM32/ARM64), Fedora, RHEL, CentOS, AlmaLinux, Rocky Linux, openSUSE / SLES, Arch Linux, Manjaro, Alpine Linux (musl libc), Void Linux, Gentoo
 - **BSD**: FreeBSD, OpenBSD, NetBSD, DragonFly BSD
-- **macOS**: macOS Sequoia, Sonoma, Ventura, Monterey, Big Sur (Apple Silicon M1/M2/M3/M4 & Intel x86_64)
+- **macOS**: macOS Tahoe, Sequoia, Sonoma, Ventura, Monterey, Big Sur (Apple Silicon & Intel x86_64)
 - **Unix**: Solaris / illumos (OpenIndiana, OmniOS, SmartOS), AIX, and standard POSIX CUPS environments
 
 ---

@@ -5,7 +5,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VERSION="${1:-$(git describe --tags --always 2>/dev/null | sed 's/^v//' || echo "0.1.0")}"
+VERSION="${1:-$(git describe --tags --always 2>/dev/null | sed 's/^v//' || echo "0.3.0")}"
 
 # Debian versions must start with a digit. Convert commit-only versions
 # such as "d8b9853" into a valid version such as "0.0.0+git.d8b9853".
