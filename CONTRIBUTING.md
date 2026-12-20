@@ -6,8 +6,8 @@ Thank you for your interest in improving the Ricoh Universal DDST/GDI/LHPL CUPS 
 
 > [!IMPORTANT]
 > **Hardware Testing & Model Support Status**
-> - **Tested Hardware (Printing)**: Physically tested and verified on **Ricoh SP 200** (macOS Apple Silicon & Linux), **Ricoh SP 203SFNw** (macOS USB, `@o-sokhan`), and **Lenovo LJ2268** (macOS Apple Silicon ARM64 `@glamic`; Linux Ubuntu 26.04 x86_64 `@keithubyte`).
-> - **Extrapolated Support**: Support for other models (SP 100, SP 110/111/112, SP 150, SP 210/210SU, SP 230, SP 310 series, and remaining OEM clones) as well as the `ricoh-scan` USB scanner subsystem (`05ca:044f`, `05ca:042c`, `05ca:0448`) has been **extrapolated** from DDST, Binary GDI, LHPL, and RtScan protocol specifications and reverse-engineered packet captures, and has **not yet been physically tested on those models** by the maintainer.
+> - **Tested Hardware (Printing)**: Physically tested and verified on **Ricoh SP 150 / SP 150SU** (`@maxrys`), **Ricoh SP 200** (macOS Apple Silicon & Linux), **Ricoh SP 203SFNw** (macOS USB, `@o-sokhan`), and **Lenovo LJ2268** (macOS Apple Silicon ARM64 `@glamic`; Linux Ubuntu 26.04 x86_64 `@keithubyte`).
+> - **Extrapolated Support**: Support for other models (SP 100, SP 110/111/112, SP 210/210SU, SP 230, SP 310 series, and remaining OEM clones) as well as the `ricoh-scan` USB scanner subsystem (`05ca:044f`, `05ca:042c`, `05ca:0448`) has been **extrapolated** from DDST, Binary GDI, LHPL, and RtScan protocol specifications and reverse-engineered packet captures, and has **not yet been physically tested on those models** by the maintainer.
 > - **Open a Discussion for Issues & Compatibility**: If you encounter errors, unexpected behavior, or want to report successful testing on other models, please [**Open a Discussion on GitHub**](https://github.com/ankitsingh99/ricoh-universal-ddst-driver/discussions).
 > - **Contributions Welcome**: Community contributions (testing feedback, bug fixes, USB captures, and documentation) are warmly welcomed!
 
@@ -36,7 +36,7 @@ Before submitting an issue, please check existing issues and [Discussions](https
   - Relevant CUPS log output from `/var/log/cups/error_log` (or `cupsctl --debug-logging` enabled logs).
 
 ### 2. Testing Other Printer Models
-If you own any Ricoh DDST or LHPL printer (such as Ricoh SP 100, SP 111, SP 150, SP 210, SP 212, SP 220, SP 230, SP 310, SP 325, SP 3710), test the driver and let us know your results in GitHub Discussions!
+If you own any Ricoh DDST or LHPL printer (such as Ricoh SP 100, SP 111, SP 210, SP 212, SP 220, SP 230, SP 310, SP 325, SP 3710), test the driver and let us know your results in GitHub Discussions!
 - If the printer works or needs tweaks, open a Discussion or PR to update the compatibility matrix.
 - If you have USB packet captures from the Windows driver, see [Capturing USB Traffic](#capturing-usb-traffic) below.
 

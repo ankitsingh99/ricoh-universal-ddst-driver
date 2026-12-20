@@ -28,6 +28,6 @@ This project is maintained by the open-source printing community.
 
 ## Hardware Testing Scope
 
-- Physical verification was performed on the **Ricoh SP 200**, **Ricoh SP 203SFNw** (`@o-sokhan`), and **Lenovo LJ2268** (macOS ARM64 `@glamic`; Ubuntu 26.04 Linux `@keithubyte`).
+- Physical verification was performed on the **Ricoh SP 150 / SP 150SU** (`@maxrys`), **Ricoh SP 200**, **Ricoh SP 203SFNw** (`@o-sokhan`), and **Lenovo LJ2268** (macOS ARM64 `@glamic`; Ubuntu 26.04 Linux `@keithubyte`).
 - Compatibility for additional models is extrapolated from DDST/GDI wire protocol specifications. Community feedback, error reports, and hardware testing results are welcome in [GitHub Discussions](https://github.com/ankitsingh99/ricoh-universal-ddst-driver/discussions).
 

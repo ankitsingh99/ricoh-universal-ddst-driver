@@ -16,11 +16,12 @@ Consumer and SMB Ricoh laser printers lack official Linux and BSD/macOS drivers 
 > [!IMPORTANT]
 > **Hardware Testing & Model Support Status**
 > - **Tested Hardware (Printing)**:
+>   - **Ricoh SP 150 / SP 150SU**: LHPL USB printing verified (reported by **Maxim ([@maxrys](https://github.com/maxrys))** in [#1](https://github.com/ankitsingh99/ricoh-universal-ddst-driver/issues/1)).
 >   - **Ricoh SP 200**: USB printing verified on macOS (Apple Silicon) and Linux.
 >   - **Ricoh SP 203SFNw**: USB printing verified on macOS by **[@o-sokhan](https://github.com/o-sokhan)**.
 >   - **Lenovo LJ2268**: LHPL USB printing verified on **macOS Apple Silicon (ARM64)** by **Hongbin Yu ([@glamic](https://github.com/glamic))** and on **Linux (Ubuntu 26.04 x86_64, CUPS 2.4.16, A4 & A5)** by **Keith Leong ([@keithubyte](https://github.com/keithubyte))**.
 > - **Extrapolated Models (Printing & Scanning)**:
->   - Other print models (SP 100, SP 110/111/112, SP 150, SP 210/210SU, SP 230, SP 310 series, and remaining Lenovo/OEM clones) are **extrapolated** from DDST, Binary GDI, and LHPL protocol specifications and reverse-engineered packet captures, and have **not yet been physically tested** by the maintainer.
+>   - Other print models (SP 100, SP 110/111/112, SP 210/210SU, SP 230, SP 310 series, and remaining Lenovo/OEM clones) are **extrapolated** from DDST, Binary GDI, and LHPL protocol specifications and reverse-engineered packet captures, and have **not yet been physically tested** by the maintainer.
 >   - **Scanner (`ricoh-scan`)**: The RtScan USB scanner tool (`05ca:044f` SP 210SU/211SU/212SU/213SU, `05ca:042c` Aficio SP 100SU, `05ca:0448` Aficio SP 111SU/112SU) is verified against protocol/mock test suites (`make test-scanner`), but **no physical hardware scan has been saved and reported yet** on macOS or Linux.
 > - **Recommended Release**: Use **`v0.3.0`** (or newer) for LHPL models (SP 150 / Lenovo LJ2268), Binary GDI (`rastertoricohgdi`), and `ricoh-scan` scanning support.
 > - **Community Testing & Discussions**: If you use this driver with other Ricoh models (printing or scanning) and encounter any issues or have a successful test to report, please [**Open a Discussion on GitHub**](https://github.com/ankitsingh99/ricoh-universal-ddst-driver/discussions) or submit an issue (`./detect_printer.sh --report`).
