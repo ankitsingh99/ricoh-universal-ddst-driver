@@ -1,0 +1,16 @@
+<?xml version="1.0" standalone='no'?>
+<!DOCTYPE service-group SYSTEM "avahi-service.dtd">
+<!-- Opt-in Avahi template for local IPP discovery. Copy to /etc/avahi/services/ only when LAN sharing is desired. -->
+<service-group>
+  <name replace-wildcards="yes">Ricoh Universal Printer on %h</name>
+  <service>
+    <type>_ipp._tcp</type>
+    <subtype>_universal._sub._ipp._tcp</subtype>
+    <port>631</port>
+    <txt-record>txtvers=1</txt-record>
+    <txt-record>qtotal=1</txt-record>
+    <txt-record>rp=printers/Ricoh_SP_200_DDST</txt-record>
+    <txt-record>pdl=application/pdf,image/jpeg</txt-record>
+    <txt-record>URF=none</txt-record>
+  </service>
+</service-group>

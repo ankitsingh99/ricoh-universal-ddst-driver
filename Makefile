@@ -25,7 +25,7 @@ CPPFLAGS      += -I/usr/local/include -I/usr/pkg/include -I/opt/homebrew/include
 LDFLAGS       += -L/usr/local/lib -L/usr/pkg/lib -L/opt/homebrew/lib
 LIBS          ?= -lcups -lcupsimage -ljbig
 
-.PHONY: all build scanner ricohwire probe pappl sane install uninstall register detect test test-coverage test-gdi test-scanner test-network test-os test-prints test-registry test-golden test-web test-driverctl test-sanitizers enable-sharing disable-sharing status-sharing clean help package package-deb package-pkg package-tar dist
+.PHONY: all build scanner ricohwire probe pappl sane install uninstall register detect test test-coverage test-gdi test-scanner test-network test-os test-prints test-registry test-golden test-web test-driverctl test-core test-tools test-sanitizers enable-sharing disable-sharing status-sharing clean help package package-deb package-pkg package-tar dist
 
 all: build scanner ricohwire probe
 
@@ -77,7 +77,7 @@ scanner/%.o: scanner/%.c
 $(SCAN_LIB): $(SCAN_OBJECTS)
 	$(AR) rcs $@ $^
 
-WIRE_SOURCES = src/libricohwire/common/ricoh_common.c src/libricohwire/common/device_quirks.c
+WIRE_SOURCES = src/libricohwire/common/ricoh_common.c src/libricohwire/common/device_quirks.c src/libricohwire/common/ricoh_raster.c src/libricohwire/common/ricoh_job.c src/libricohwire/common/ricoh_mock_transport.c
 WIRE_OBJECTS = $(WIRE_SOURCES:.c=.o)
 
 src/libricohwire/common/%.o: src/libricohwire/common/%.c
@@ -272,6 +272,14 @@ test-web:
 
 test-driverctl:
 	python3 tests/test_driverctl.py
+
+test-tools:
+	python3 tests/test_tools.py
+
+test-core: $(WIRE_LIB) $(SCAN_LIB)
+	$(CC) $(CFLAGS) $(CPPFLAGS) -Isrc/libricohwire/include -Isrc/scan -Iscanner -o tests/runner_core_platform tests/unit/test_core_platform.c src/scan/scanner_core.c $(WIRE_LIB) $(SCAN_LIB)
+	./tests/runner_core_platform
+	@rm -f tests/runner_core_platform
 
 test-sanitizers:
 	@chmod +x tests/run_sanitizers.sh

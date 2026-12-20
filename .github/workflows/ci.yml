@@ -64,10 +64,12 @@ jobs:
         run: |
           make test-scanner
 
-      - name: Run Registry, Golden Fixture, and driverctl Tests
+      - name: Run Registry, Golden Fixture, Core Platform, Toolkit, and driverctl Tests
         run: |
           make test-registry
           make test-golden
+          make test-core
+          make test-tools
           make test-driverctl
 
       - name: Run Sanitizers (ASan/UBSan) and Fuzz Smoke Harness

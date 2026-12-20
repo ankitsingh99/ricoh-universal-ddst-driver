@@ -43,7 +43,7 @@ def main() -> int:
     # 5. Verify versioned /api/v1/* endpoints
     assert client.get("/api/v1/system").get_json()["offline_mode"] is True
     devices = client.get("/api/v1/devices").get_json()
-    assert devices["schema_version"] == 1 and len(devices["devices"]) >= 5
+    assert devices["schema_version"] == 2 and len(devices["devices"]) >= 5
     assert client.get("/api/v1/devices/ricoh-sp-200").status_code == 200
     assert client.get("/api/v1/devices/../../etc").status_code in (400, 404)
     assert client.get("/api/v1/scanners").status_code == 200

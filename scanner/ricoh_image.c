@@ -34,6 +34,7 @@ size_t ricoh_decode_gray_in_place(
 )
 {
     if (!image || pixel_width == 0 || raw_stride < pixel_width) return 0;
+    if (height > SIZE_MAX / pixel_width) return 0;
 
     for (size_t y = 0; y < height; y++) {
         uint8_t *destination = image + y * pixel_width;
@@ -58,8 +59,9 @@ size_t ricoh_decode_color_in_place(
     size_t height
 )
 {
+    if (!image || pixel_width == 0 || height == 0 || pixel_width > SIZE_MAX / 3) return 0;
     const size_t row_size = pixel_width * 3;
-    if (!image || row_size == 0 || height == 0 || raw_stride < row_size) return 0;
+    if (raw_stride < row_size || height > SIZE_MAX / row_size) return 0;
 
     for (size_t y = 0; y < height; y++) {
         uint8_t *destination = image + y * row_size;

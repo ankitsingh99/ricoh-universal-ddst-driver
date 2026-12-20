@@ -141,27 +141,23 @@ STATIC void write_job_header(int copies, int duplex, int tumble, const char* tra
     }
 }
 
-/* Count black pixels across a 1-bit packed bitmap using 64-bit popcount */
+/* Count black pixels across a 1-bit packed bitmap using strict-aliasing-safe 64-bit popcount */
 STATIC unsigned long count_dots(const unsigned char* bmp, unsigned w, unsigned h)
 {
     unsigned stride = (w + 7) / 8;
     size_t total_bytes = (size_t)stride * h;
     unsigned long n = 0;
+    size_t i = 0;
 
-    if (((uintptr_t)bmp & (sizeof(uint64_t) - 1)) == 0) {
-        size_t u64_count = total_bytes / sizeof(uint64_t);
-        const uint64_t* p64 = (const uint64_t*)(const void*)bmp;
-        for (size_t i = 0; i < u64_count; i++) {
-            n += (unsigned long)POPCOUNT_64(p64[i]);
-        }
-        const unsigned char* p8 = bmp + u64_count * sizeof(uint64_t);
-        for (size_t i = 0; i < total_bytes % sizeof(uint64_t); i++) {
-            n += (unsigned long)POPCOUNT_8(p8[i]);
-        }
-    } else {
-        for (size_t i = 0; i < total_bytes; i++) {
-            n += (unsigned long)POPCOUNT_8(bmp[i]);
-        }
+    while (i + sizeof(uint64_t) <= total_bytes) {
+        uint64_t word = 0;
+        memcpy(&word, bmp + i, sizeof(word));
+        n += (unsigned long)POPCOUNT_64(word);
+        i += sizeof(uint64_t);
+    }
+    while (i < total_bytes) {
+        n += (unsigned long)POPCOUNT_8(bmp[i]);
+        i++;
     }
 
     return n;

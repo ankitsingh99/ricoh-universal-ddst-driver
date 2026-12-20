@@ -370,7 +370,11 @@ All scanner commands are framed into 64-byte packets with a 1-byte XOR checksum 
 - **`0x01` (Initialize & Probe)**: Verifies ASIC presence, firmware version, and optical carriage readiness.
 - **`0x02` (Calibrate & Lamp Control)**: Ignites the cold cathode/LED lamp, homes the carriage, and uploads shading correction lookup tables (LUT).
 - **`0x03` (Start Scan)**: Transmits target scanning area ($X_0, Y_0, X_1, Y_1$), optical resolution (300 or 600 DPI), and color depth.
-- **`0x04` (Fetch Chunk)**: Triggers bulk IN transfers on endpoint `0x82` to drain the optical sensor's FIFO buffer.
+- **`0x01` (`RICOH_OP_GET_STATUS`)**: Queries readiness (1–8 byte reply).
+- **`0x02` (`RICOH_OP_GET_PARAMETER`)**: Reads 36-byte scanner capability block.
+- **`0x03` (`RICOH_OP_SET_PARAMETER`)** & **`0x09` (`RICOH_OP_SET_LUT`)**: Configures DPI/mode/bounds and loads 3 × 1024-byte LUTs (write-only).
+- **`0x04` (`RICOH_OP_START_SCAN`)**: Starts flatbed scan (write-only), followed by bulk IN pixel reads on endpoint `0x82`.
+- **`0x05` (`RICOH_OP_STOP_SCAN`)**: Stops acquisition during completion or recovery.
 - **`0x05` (Status Query)**: Polls motor state, paper presence, and lid sensor.
 - **`0x06` (Cancel Scan)**: Immediately decelerates stepper motor and aborts active transfer.
 - **`0x07` (Home Carriage)**: Repositions the optical head to the optical home switch.

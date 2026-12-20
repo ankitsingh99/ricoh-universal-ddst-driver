@@ -52,13 +52,19 @@
           },
           "support": {
             "type": "object",
-            "required": ["status", "scan_status", "confidence", "evidence"],
+            "required": ["status", "scan_status", "evidence_level", "confidence", "evidence"],
             "properties": {
               "status": {
                 "enum": ["verified", "implemented_unverified", "protocol_candidate", "experimental", "unsupported", "unknown"]
               },
               "scan_status": {
                 "enum": ["verified", "implemented_unverified", "protocol_candidate", "experimental", "unsupported", "unknown"]
+              },
+              "evidence_level": {
+                "enum": ["E0_UNVERIFIED", "E1_PROTOCOL_INFERRED", "E2_COMMUNITY_REPORTED", "E3_PHYSICALLY_VERIFIED", "E4_INDEPENDENTLY_REPRODUCED"]
+              },
+              "scan_evidence_level": {
+                "enum": ["E0_UNVERIFIED", "E1_PROTOCOL_INFERRED", "E2_COMMUNITY_REPORTED", "E3_PHYSICALLY_VERIFIED", "E4_INDEPENDENTLY_REPRODUCED"]
               },
               "confidence": { "enum": ["high", "medium", "low"] },
               "evidence": {

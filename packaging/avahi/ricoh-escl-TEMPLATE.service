@@ -1,0 +1,18 @@
+<?xml version="1.0" standalone='no'?>
+<!DOCTYPE service-group SYSTEM "avahi-service.dtd">
+<!--
+  TEMPLATE ONLY — DO NOT ENABLE YET.
+  The eSCL / AirScan network scanner bridge is planned (not yet implemented or physically verified).
+  Enable only after eSCL server implementation and interoperability tests pass.
+-->
+<service-group>
+  <name replace-wildcards="yes">Ricoh RtScan (TEMPLATE) on %h</name>
+  <service>
+    <type>_uscan._tcp</type>
+    <port>8080</port>
+    <txt-record>txtvers=1</txt-record>
+    <txt-record>vers=2.6</txt-record>
+    <txt-record>rs=eSCL</txt-record>
+    <txt-record>pdl=image/jpeg,application/pdf</txt-record>
+  </service>
+</service-group>

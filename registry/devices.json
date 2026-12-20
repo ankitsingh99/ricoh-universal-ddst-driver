@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "updated_at": "2026-12-20",
   "devices": [
     {
@@ -10,38 +10,18 @@
       "identities": [
         { "ieee1284_contains": "SP 200", "source": "ppd/ricoh-sp200.ppd" }
       ],
-      "protocol": {
-        "id": "ddst",
-        "engine": "rastertoricohddst",
-        "ppd": "ppd/ricoh-sp200.ppd",
-        "scanner_protocol": "none"
-      },
-      "capabilities": {
-        "print": true,
-        "scan": false,
-        "duplex": "manual",
-        "color": false,
-        "max_dpi": "1200x600"
-      },
+      "protocol": { "id": "ddst", "engine": "rastertoricohddst", "ppd": "ppd/ricoh-sp200.ppd", "scanner_protocol": "none" },
+      "capabilities": { "print": true, "scan": false, "duplex": "manual", "color": false, "max_dpi": "1200x600" },
       "support": {
         "status": "verified",
         "scan_status": "unsupported",
+        "evidence_level": "E3_PHYSICALLY_VERIFIED",
+        "scan_evidence_level": "E0_UNVERIFIED",
         "confidence": "high",
         "evidence": [
-          {
-            "type": "physical_test",
-            "os": "macOS (Apple Silicon) & Linux",
-            "architecture": "arm64 / x86_64",
-            "connection": "usb",
-            "result": "pass",
-            "contributor": "@ankitsingh99",
-            "reference": "README.md#hardware-testing--model-support-status"
-          }
+          { "type": "physical_test", "os": "macOS (Apple Silicon) & Linux", "architecture": "arm64 / x86_64", "connection": "usb", "result": "pass", "contributor": "@ankitsingh99", "reference": "README.md#hardware-testing--model-support-status" }
         ],
-        "limitations": [
-          "Exact USB PID is not hardcoded; match uses IEEE 1284 / CUPS model string.",
-          "Sibling models (SP 201/202/204) are extrapolated, not individually verified."
-        ]
+        "limitations": ["Exact USB PID is not hardcoded; match uses IEEE 1284 / CUPS model string.", "Sibling models (SP 201/202/204) are E1_PROTOCOL_INFERRED."]
       }
     },
     {
@@ -52,37 +32,18 @@
       "identities": [
         { "ieee1284_contains": "SP 203", "source": "detect_printer.sh" }
       ],
-      "protocol": {
-        "id": "ddst",
-        "engine": "rastertoricohddst",
-        "ppd": "ppd/ricoh-sp200.ppd",
-        "scanner_protocol": "unknown"
-      },
-      "capabilities": {
-        "print": true,
-        "scan": "unknown",
-        "duplex": "manual",
-        "color": false,
-        "max_dpi": "1200x600"
-      },
+      "protocol": { "id": "ddst", "engine": "rastertoricohddst", "ppd": "ppd/ricoh-sp200.ppd", "scanner_protocol": "unknown" },
+      "capabilities": { "print": true, "scan": "unknown", "duplex": "manual", "color": false, "max_dpi": "1200x600" },
       "support": {
         "status": "verified",
         "scan_status": "unknown",
+        "evidence_level": "E3_PHYSICALLY_VERIFIED",
+        "scan_evidence_level": "E0_UNVERIFIED",
         "confidence": "high",
         "evidence": [
-          {
-            "type": "physical_test",
-            "os": "macOS",
-            "architecture": "unknown",
-            "connection": "usb",
-            "result": "pass",
-            "contributor": "@o-sokhan",
-            "reference": "PR #2-#6 (pad_to_page margin alignment)"
-          }
+          { "type": "physical_test", "os": "macOS", "architecture": "unknown", "connection": "usb", "result": "pass", "contributor": "@o-sokhan", "reference": "PR #2-#6 (pad_to_page margin alignment)" }
         ],
-        "limitations": [
-          "No scanner USB PID verified for ricoh-scan."
-        ]
+        "limitations": ["No scanner USB PID verified for ricoh-scan."]
       }
     },
     {
@@ -93,37 +54,18 @@
       "identities": [
         { "ieee1284_contains": "SP 150", "source": "ppd/ricoh-sp150.ppd" }
       ],
-      "protocol": {
-        "id": "lhpl",
-        "engine": "rastertoricohlhpl",
-        "ppd": "ppd/ricoh-sp150.ppd",
-        "scanner_protocol": "unknown"
-      },
-      "capabilities": {
-        "print": true,
-        "scan": "unknown",
-        "duplex": "manual",
-        "color": false,
-        "max_dpi": "600x600"
-      },
+      "protocol": { "id": "lhpl", "engine": "rastertoricohlhpl", "ppd": "ppd/ricoh-sp150.ppd", "scanner_protocol": "unknown" },
+      "capabilities": { "print": true, "scan": "unknown", "duplex": "manual", "color": false, "max_dpi": "600x600" },
       "support": {
         "status": "verified",
         "scan_status": "unknown",
-        "confidence": "high",
+        "evidence_level": "E2_COMMUNITY_REPORTED",
+        "scan_evidence_level": "E0_UNVERIFIED",
+        "confidence": "medium",
         "evidence": [
-          {
-            "type": "community_report",
-            "os": "macOS",
-            "architecture": "unknown",
-            "connection": "usb",
-            "result": "pass",
-            "contributor": "@maxrys",
-            "reference": "GitHub issue #1"
-          }
+          { "type": "community_report", "os": "macOS", "architecture": "unknown", "connection": "usb", "result": "pass", "contributor": "@maxrys", "reference": "GitHub issue #1" }
         ],
-        "limitations": [
-          "SP 150SU scanner USB PID is not present in scanner/ricoh_usb_scanner.c."
-        ]
+        "limitations": ["Exact OS/arch/hardware revision not yet reproduced independently; SP 150SU scanner PID is absent from ricoh_usb_scanner.c."]
       }
     },
     {
@@ -134,46 +76,19 @@
       "identities": [
         { "usb_vid": "17ef", "usb_pid": "5439", "ieee1284_contains": "LJ2268", "source": "detect_printer.sh & README.md" }
       ],
-      "protocol": {
-        "id": "lhpl",
-        "engine": "rastertoricohlhpl",
-        "ppd": "ppd/ricoh-sp150.ppd",
-        "scanner_protocol": "none"
-      },
-      "capabilities": {
-        "print": true,
-        "scan": false,
-        "duplex": "manual",
-        "color": false,
-        "max_dpi": "600x600"
-      },
+      "protocol": { "id": "lhpl", "engine": "rastertoricohlhpl", "ppd": "ppd/ricoh-sp150.ppd", "scanner_protocol": "none" },
+      "capabilities": { "print": true, "scan": false, "duplex": "manual", "color": false, "max_dpi": "600x600" },
       "support": {
         "status": "verified",
         "scan_status": "unsupported",
+        "evidence_level": "E4_INDEPENDENTLY_REPRODUCED",
+        "scan_evidence_level": "E0_UNVERIFIED",
         "confidence": "high",
         "evidence": [
-          {
-            "type": "physical_test",
-            "os": "macOS (Apple Silicon)",
-            "architecture": "arm64",
-            "connection": "usb",
-            "result": "pass",
-            "contributor": "@glamic",
-            "reference": "PR #7"
-          },
-          {
-            "type": "physical_test",
-            "os": "Ubuntu 26.04",
-            "architecture": "x86_64",
-            "connection": "usb (direct host port)",
-            "result": "pass",
-            "contributor": "@keithubyte",
-            "reference": "GitHub issue #9 (A4 & A5 verified)"
-          }
+          { "type": "physical_test", "os": "macOS (Apple Silicon)", "architecture": "arm64", "connection": "usb", "result": "pass", "contributor": "@glamic", "reference": "PR #7" },
+          { "type": "physical_test", "os": "Ubuntu 26.04", "architecture": "x86_64", "connection": "usb (direct host port)", "result": "pass", "contributor": "@keithubyte", "reference": "GitHub issue #9 (A4 & A5 verified)" }
         ],
-        "limitations": [
-          "Unpowered USB hubs on Linux may cause error -71 mid-job; connect directly to host port."
-        ]
+        "limitations": ["Unpowered USB hubs on Linux may cause error -71 mid-job; connect directly to host port."]
       }
     },
     {
@@ -184,38 +99,19 @@
       "identities": [
         { "usb_vid": "05ca", "usb_pid": "042c", "ieee1284_contains": "SP 100", "source": "scanner/ricoh_usb_scanner.c (SP 100SU)" }
       ],
-      "protocol": {
-        "id": "ddst",
-        "engine": "rastertoricohddst",
-        "ppd": "ppd/ricoh-sp100.ppd",
-        "scanner_protocol": "rtscan"
-      },
-      "capabilities": {
-        "print": true,
-        "scan": "unverified",
-        "duplex": "manual",
-        "color": false,
-        "max_dpi": "600x600"
-      },
+      "protocol": { "id": "ddst", "engine": "rastertoricohddst", "ppd": "ppd/ricoh-sp100.ppd", "scanner_protocol": "rtscan" },
+      "capabilities": { "print": true, "scan": "unverified", "duplex": "manual", "color": false, "max_dpi": "600x600" },
       "support": {
         "status": "implemented_unverified",
         "scan_status": "implemented_unverified",
+        "evidence_level": "E1_PROTOCOL_INFERRED",
+        "scan_evidence_level": "E1_PROTOCOL_INFERRED",
         "confidence": "medium",
         "evidence": [
-          {
-            "type": "protocol_spec",
-            "result": "unverified",
-            "reference": "ppd/ricoh-sp100.ppd"
-          },
-          {
-            "type": "mock_test",
-            "result": "pass",
-            "reference": "make test-scanner (SP 100SU PID 05ca:042c, no physical scan report)"
-          }
+          { "type": "protocol_spec", "result": "unverified", "reference": "ppd/ricoh-sp100.ppd" },
+          { "type": "mock_test", "result": "pass", "reference": "make test-scanner (SP 100SU PID 05ca:042c, no physical scan report)" }
         ],
-        "limitations": [
-          "Neither print nor scan has been physically confirmed on exact SP 100/100SU hardware by this project."
-        ]
+        "limitations": ["Neither print nor scan has been physically confirmed on exact SP 100/100SU hardware."]
       }
     },
     {
@@ -226,38 +122,19 @@
       "identities": [
         { "usb_vid": "05ca", "usb_pid": "0448", "ieee1284_contains": "SP 111", "source": "scanner/ricoh_usb_scanner.c (SP 111SU/112SU)" }
       ],
-      "protocol": {
-        "id": "ddst",
-        "engine": "rastertoricohddst",
-        "ppd": "ppd/ricoh-sp111.ppd",
-        "scanner_protocol": "rtscan"
-      },
-      "capabilities": {
-        "print": true,
-        "scan": "unverified",
-        "duplex": "manual",
-        "color": false,
-        "max_dpi": "1200x600"
-      },
+      "protocol": { "id": "ddst", "engine": "rastertoricohddst", "ppd": "ppd/ricoh-sp111.ppd", "scanner_protocol": "rtscan" },
+      "capabilities": { "print": true, "scan": "unverified", "duplex": "manual", "color": false, "max_dpi": "1200x600" },
       "support": {
         "status": "implemented_unverified",
         "scan_status": "implemented_unverified",
+        "evidence_level": "E1_PROTOCOL_INFERRED",
+        "scan_evidence_level": "E1_PROTOCOL_INFERRED",
         "confidence": "medium",
         "evidence": [
-          {
-            "type": "protocol_spec",
-            "result": "unverified",
-            "reference": "ppd/ricoh-sp111.ppd"
-          },
-          {
-            "type": "mock_test",
-            "result": "pass",
-            "reference": "make test-scanner (SP 111SU/112SU PID 05ca:0448, no physical scan report)"
-          }
+          { "type": "protocol_spec", "result": "unverified", "reference": "ppd/ricoh-sp111.ppd" },
+          { "type": "mock_test", "result": "pass", "reference": "make test-scanner (SP 111SU/112SU PID 05ca:0448, no physical scan report)" }
         ],
-        "limitations": [
-          "Awaiting physical print and scan confirmation."
-        ]
+        "limitations": ["Awaiting physical print and scan confirmation."]
       }
     },
     {
@@ -268,33 +145,18 @@
       "identities": [
         { "ieee1284_contains": "SP 210", "source": "ppd/ricoh-sp210.ppd" }
       ],
-      "protocol": {
-        "id": "ddst",
-        "engine": "rastertoricohddst",
-        "ppd": "ppd/ricoh-sp210.ppd",
-        "scanner_protocol": "unknown"
-      },
-      "capabilities": {
-        "print": true,
-        "scan": "unknown",
-        "duplex": "manual",
-        "color": false,
-        "max_dpi": "1200x600"
-      },
+      "protocol": { "id": "ddst", "engine": "rastertoricohddst", "ppd": "ppd/ricoh-sp210.ppd", "scanner_protocol": "unknown" },
+      "capabilities": { "print": true, "scan": "unknown", "duplex": "manual", "color": false, "max_dpi": "1200x600" },
       "support": {
         "status": "implemented_unverified",
         "scan_status": "unknown",
+        "evidence_level": "E1_PROTOCOL_INFERRED",
+        "scan_evidence_level": "E0_UNVERIFIED",
         "confidence": "medium",
         "evidence": [
-          {
-            "type": "protocol_spec",
-            "result": "unverified",
-            "reference": "ppd/ricoh-sp210.ppd"
-          }
+          { "type": "protocol_spec", "result": "unverified", "reference": "ppd/ricoh-sp210.ppd" }
         ],
-        "limitations": [
-          "Extrapolated from DDST specification; awaiting exact-model hardware report."
-        ]
+        "limitations": ["Extrapolated from DDST specification; awaiting exact-model hardware report."]
       }
     },
     {
@@ -305,33 +167,18 @@
       "identities": [
         { "usb_vid": "05ca", "usb_pid": "044f", "ieee1284_contains": "SP 210SU", "source": "scanner/ricoh_usb_scanner.c & ppd/ricoh-sp210su.ppd" }
       ],
-      "protocol": {
-        "id": "gdi",
-        "engine": "rastertoricohgdi",
-        "ppd": "ppd/ricoh-sp210su.ppd",
-        "scanner_protocol": "rtscan"
-      },
-      "capabilities": {
-        "print": true,
-        "scan": "unverified",
-        "duplex": "manual",
-        "color": false,
-        "max_dpi": "600x600"
-      },
+      "protocol": { "id": "gdi", "engine": "rastertoricohgdi", "ppd": "ppd/ricoh-sp210su.ppd", "scanner_protocol": "rtscan" },
+      "capabilities": { "print": true, "scan": "unverified", "duplex": "manual", "color": false, "max_dpi": "600x600" },
       "support": {
         "status": "implemented_unverified",
         "scan_status": "implemented_unverified",
+        "evidence_level": "E1_PROTOCOL_INFERRED",
+        "scan_evidence_level": "E1_PROTOCOL_INFERRED",
         "confidence": "medium",
         "evidence": [
-          {
-            "type": "mock_test",
-            "result": "pass",
-            "reference": "make test-gdi & make test-scanner (no saved physical scan report)"
-          }
+          { "type": "mock_test", "result": "pass", "reference": "make test-gdi & make test-scanner (no saved physical scan report)" }
         ],
-        "limitations": [
-          "Mock/protocol tests pass; physical print and scan confirmation still required."
-        ]
+        "limitations": ["Mock/protocol tests pass; physical print and scan confirmation still required."]
       }
     },
     {
@@ -342,33 +189,18 @@
       "identities": [
         { "ieee1284_contains": "SP 230", "source": "ppd/ricoh-sp230.ppd" }
       ],
-      "protocol": {
-        "id": "ddst",
-        "engine": "rastertoricohddst",
-        "ppd": "ppd/ricoh-sp230.ppd",
-        "scanner_protocol": "unknown"
-      },
-      "capabilities": {
-        "print": true,
-        "scan": "unknown",
-        "duplex": "auto_unverified",
-        "color": false,
-        "max_dpi": "1200x600"
-      },
+      "protocol": { "id": "ddst", "engine": "rastertoricohddst", "ppd": "ppd/ricoh-sp230.ppd", "scanner_protocol": "unknown" },
+      "capabilities": { "print": true, "scan": "unknown", "duplex": "auto_unverified", "color": false, "max_dpi": "1200x600" },
       "support": {
         "status": "implemented_unverified",
         "scan_status": "unknown",
+        "evidence_level": "E1_PROTOCOL_INFERRED",
+        "scan_evidence_level": "E0_UNVERIFIED",
         "confidence": "medium",
         "evidence": [
-          {
-            "type": "protocol_spec",
-            "result": "unverified",
-            "reference": "ppd/ricoh-sp230.ppd"
-          }
+          { "type": "protocol_spec", "result": "unverified", "reference": "ppd/ricoh-sp230.ppd" }
         ],
-        "limitations": [
-          "Auto-duplex and print stream are extrapolated; awaiting physical hardware test."
-        ]
+        "limitations": ["Auto-duplex and print stream are extrapolated; awaiting physical hardware test."]
       }
     },
     {
@@ -379,33 +211,18 @@
       "identities": [
         { "ieee1284_contains": "SP 310", "source": "ppd/ricoh-sp310.ppd" }
       ],
-      "protocol": {
-        "id": "ddst",
-        "engine": "rastertoricohddst",
-        "ppd": "ppd/ricoh-sp310.ppd",
-        "scanner_protocol": "unknown"
-      },
-      "capabilities": {
-        "print": true,
-        "scan": "unknown",
-        "duplex": "auto_unverified",
-        "color": false,
-        "max_dpi": "1200x600"
-      },
+      "protocol": { "id": "ddst", "engine": "rastertoricohddst", "ppd": "ppd/ricoh-sp310.ppd", "scanner_protocol": "unknown" },
+      "capabilities": { "print": true, "scan": "unknown", "duplex": "auto_unverified", "color": false, "max_dpi": "1200x600" },
       "support": {
         "status": "implemented_unverified",
         "scan_status": "unknown",
+        "evidence_level": "E1_PROTOCOL_INFERRED",
+        "scan_evidence_level": "E0_UNVERIFIED",
         "confidence": "medium",
         "evidence": [
-          {
-            "type": "protocol_spec",
-            "result": "unverified",
-            "reference": "ppd/ricoh-sp310.ppd"
-          }
+          { "type": "protocol_spec", "result": "unverified", "reference": "ppd/ricoh-sp310.ppd" }
         ],
-        "limitations": [
-          "Multi-tray and auto-duplex are extrapolated; awaiting physical hardware test."
-        ]
+        "limitations": ["Multi-tray and auto-duplex are extrapolated; awaiting physical hardware test."]
       }
     },
     {
@@ -414,33 +231,18 @@
       "model": "LJ2208 / M7208 / M7268 / M100D / L100D",
       "aliases": ["LJ2208", "M7208", "M7268", "M100D", "L100D"],
       "identities": [],
-      "protocol": {
-        "id": "lhpl",
-        "engine": "rastertoricohlhpl",
-        "ppd": "ppd/ricoh-sp150.ppd",
-        "scanner_protocol": "unknown"
-      },
-      "capabilities": {
-        "print": true,
-        "scan": "unknown",
-        "duplex": "unknown",
-        "color": false,
-        "max_dpi": "600x600"
-      },
+      "protocol": { "id": "lhpl", "engine": "rastertoricohlhpl", "ppd": "ppd/ricoh-sp150.ppd", "scanner_protocol": "unknown" },
+      "capabilities": { "print": true, "scan": "unknown", "duplex": "unknown", "color": false, "max_dpi": "600x600" },
       "support": {
         "status": "protocol_candidate",
         "scan_status": "unknown",
+        "evidence_level": "E0_UNVERIFIED",
+        "scan_evidence_level": "E0_UNVERIFIED",
         "confidence": "low",
         "evidence": [
-          {
-            "type": "protocol_spec",
-            "result": "unverified",
-            "reference": "detect_printer.sh (OEM candidate list)"
-          }
+          { "type": "protocol_spec", "result": "unverified", "reference": "detect_printer.sh (OEM candidate list)" }
         ],
-        "limitations": [
-          "Candidate OEM engines only; require exact VID:PID capture and physical test before promotion."
-        ]
+        "limitations": ["Candidate OEM engines only; require exact VID:PID capture and physical test before promotion."]
       }
     }
   ]
