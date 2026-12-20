@@ -218,7 +218,8 @@ int main(int argc, char* argv[])
         assert(driver_main_ddst(7, argv_bad) == 1);
         unlink(tmp_path);
 
-        tfd = mkstemp(tmp_path);
+        char tmp_path2[] = "/tmp/ddst_short_XXXXXX";
+        tfd = mkstemp(tmp_path2);
         assert(tfd >= 0);
         out_ras = cupsRasterOpen(tfd, CUPS_RASTER_WRITE);
         assert(out_ras);
@@ -226,8 +227,9 @@ int main(int argc, char* argv[])
         assert(cupsRasterWriteHeader2(out_ras, &ph) != 0);
         cupsRasterClose(out_ras);
         close(tfd);
-        assert(driver_main_ddst(7, argv_bad) == 1);
-        unlink(tmp_path);
+        char* argv_short[] = { "rastertoricohddst", "1", "user", "short", "1", "", tmp_path2 };
+        assert(driver_main_ddst(7, argv_short) == 1);
+        unlink(tmp_path2);
     }
 
     printf("  [OK] rastertoricohddst unit & error injection tests passed\n");

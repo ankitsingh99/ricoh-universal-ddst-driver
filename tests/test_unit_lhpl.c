@@ -192,7 +192,8 @@ int main(int argc, char* argv[])
         unlink(tmp_path);
 
         /* 1-bit White/Gray polarity inversion (CUPS_CSPACE_W) */
-        tfd = mkstemp(tmp_path);
+        char tmp_path2[] = "/tmp/lhpl_w_XXXXXX";
+        tfd = mkstemp(tmp_path2);
         assert(tfd >= 0);
         out_ras = cupsRasterOpen(tfd, CUPS_RASTER_WRITE);
         assert(out_ras);
@@ -206,8 +207,9 @@ int main(int argc, char* argv[])
         }
         cupsRasterClose(out_ras);
         close(tfd);
-        assert(driver_main_lhpl(7, argv_bad) == 0);
-        unlink(tmp_path);
+        char* argv_w[] = { "rastertoricohlhpl", "1", "user", "w", "1", "", tmp_path2 };
+        assert(driver_main_lhpl(7, argv_w) == 0);
+        unlink(tmp_path2);
     }
 
     printf("[PASS] All rastertoricohlhpl unit & error injection tests succeeded.\n");
