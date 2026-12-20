@@ -24,7 +24,7 @@ Consumer and SMB Ricoh laser printers lack official Linux and BSD/macOS drivers 
 >   - **Scanner (`ricoh-scan`)**: The RtScan USB scanner tool (`05ca:044f` SP 210SU/211SU/212SU/213SU, `05ca:042c` Aficio SP 100SU, `05ca:0448` Aficio SP 111SU/112SU) is verified against protocol/mock test suites (`make test-scanner`), but **no physical hardware scan has been saved and reported yet** on macOS or Linux.
 > - **Recommended Release**: Use **`v0.3.0`** (or newer) for LHPL models (SP 150 / Lenovo LJ2268), Binary GDI (`rastertoricohgdi`), and `ricoh-scan` scanning support.
 > - **Community Testing & Discussions**: If you use this driver with other Ricoh models (printing or scanning) and encounter any issues or have a successful test to report, please [**Open a Discussion on GitHub**](https://github.com/ankitsingh99/ricoh-universal-ddst-driver/discussions) or submit an issue (`./detect_printer.sh --report`).
-> - **Contributions**: Community contributions (hardware verification reports, USB packet captures, and pull requests) are warmly welcomed!
+> - **Contributions & Roadmap**: Community contributions (hardware verification reports, USB packet captures, and pull requests) are warmly welcomed! This project will continue to grow with community assistance and testing as more printers using the same or similar protocols are discovered, and as new features are requested, the maintainer and community will actively explore and work on implementing them.
 
 > [!NOTE]
 > **AI Usage Notice**: This project utilized Artificial Intelligence (AI) assistance for protocol analysis, codebase modernization, and multi-model feature extrapolation.
@@ -485,7 +485,7 @@ This project is built upon the collaborative work and reverse-engineering contri
 
 ## Contributing
 
-We welcome reports on new printer models, packet captures, and pull requests. Please see [CONTRIBUTING.md](CONTRIBUTING.md) for full details.
+We welcome reports on new printer models, packet captures, feature requests, and pull requests. This project will continue to grow with community assistance and testing as more printers using the same or similar protocols are found, and as new features are requested by the community, we will actively consider and work on them. Please see [CONTRIBUTING.md](CONTRIBUTING.md) for full details.
 
 ---
 
