@@ -8,6 +8,10 @@
  * SPDX-License-Identifier: MIT
  */
 
+#if !defined(__APPLE__) && !defined(_POSIX_C_SOURCE)
+#define _POSIX_C_SOURCE 200809L
+#endif
+
 #include "gdi/ricoh_gdi.h"
 #include "gdi/ricoh_jbig.h"
 
