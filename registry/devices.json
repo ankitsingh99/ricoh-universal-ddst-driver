@@ -231,7 +231,7 @@
       "model": "Aficio SP C240SF",
       "aliases": ["SP C240SF", "SPC240SF"],
       "identities": [
-        { "ieee1284_contains": "SP C240SF", "source": "GitHub issue #10 (network raw TCP 9100 capture)" }
+        { "usb_vid": "05ca", "usb_pid": "042a", "ieee1284_contains": "SP C240SF", "source": "GitHub issue #10 (lsusb & network raw TCP 9100 capture)" }
       ],
       "protocol": { "id": "gdi", "engine": "rastertoricohgdi", "ppd": "ppd/ricoh-sp210su.ppd", "scanner_protocol": "unknown" },
       "capabilities": { "print": true, "scan": "unknown", "duplex": "unknown", "color": false, "max_dpi": "1200x600" },
@@ -245,7 +245,8 @@
           { "type": "community_report", "os": "Windows (capture) -> raw TCP 9100", "connection": "socket:9100", "result": "unverified", "contributor": "@puntopaz", "date": "2026-12-23", "reference": "GitHub issue #10 (Windows PRN prints via nc 9100; driver output not yet tested)" }
         ],
         "limitations": [
-          "Uses Binary GDI framing (120B GDIJ, 168B GJET, 64B GDIP, 32B GDIB, 4B JIDG) at 1200x600 DPI with JBIG1 OPTIONS=0x40.",
+          "Uses Binary GDI framing (120B GDIJ, 168B GJET, 64B GDIP, 32B GDIB, 4B JIDG) with JBIG1 OPTIONS=0x40 and fixed YD=6816 (600 DPI vertical).",
+          "Gradation mode (GDIJ +0x21) maps 0x00=Speed (XD=4768), 0x01=Standard (XD=9536), 0x03=Fine (XD=19072); Economy Color flag is GDIJ +0x0c (0x00/0x01).",
           "Current rastertoricohgdi targets 600x600 mono SP 210SU; SP C240SF variant and color planes are not yet implemented or physically tested."
         ]
       }
