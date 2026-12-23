@@ -67,7 +67,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           shellcheck --severity=error setup.sh test_print.sh uninstall.sh detect_printer.sh enable_network_printing.sh packaging/*.sh tests/*.sh
-          flake8 --select=E9,F63,F7,F82,F401,F541,F841 --exclude=.git,.venv,__pycache__,build,dist,jbig .
+          /usr/bin/python3 -m flake8 --select=E9,F63,F7,F82,F401,F541,F841 --exclude=.git,.venv,__pycache__,build,dist,jbig .
 
       - name: Run Binary GDI Unit Tests
         run: |
