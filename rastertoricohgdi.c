@@ -13,6 +13,7 @@
 
 #include <cups/cups.h>
 #include <cups/raster.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
 #include <stdint.h>
@@ -292,6 +293,33 @@ static int write_page(FILE *output, const cups_page_header2_t *header,
     return 1;
 }
 
+static int parse_copies(const char *arg, int *out_copies)
+{
+    char *end = NULL;
+    long value;
+
+    if (!arg || *arg == '\0')
+        return 0;
+    errno = 0;
+    value = strtol(arg, &end, 10);
+    if (errno != 0 || end == arg || *end != '\0' || value < 1 || value > 65535)
+        return 0;
+    *out_copies = (int)value;
+    return 1;
+}
+
+static void install_cancel_handlers(void)
+{
+    struct sigaction sa;
+
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_handler = handle_cancel;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = 0;
+    (void)sigaction(SIGTERM, &sa, NULL);
+    (void)sigaction(SIGPIPE, &sa, NULL);
+}
+
 int main(int argc, char **argv)
 {
     const char *output_path;
@@ -313,8 +341,7 @@ int main(int argc, char **argv)
         fprintf(stderr, "ERROR: rastertoricohgdi: invalid filter arguments\n");
         return 1;
     }
-    copies = atoi(argv[4]);
-    if (copies < 1 || copies > 65535) {
+    if (!parse_copies(argv[4], &copies)) {
         fprintf(stderr, "ERROR: rastertoricohgdi: invalid copy count\n");
         return 1;
     }
@@ -343,8 +370,7 @@ int main(int argc, char **argv)
         }
     }
 
-    signal(SIGTERM, handle_cancel);
-    signal(SIGPIPE, handle_cancel);
+    install_cancel_handlers();
     option_count = cupsParseOptions(argv[5], 0, &options);
     toner_option = get_option("TonerSave", option_count, options);
     tray_option = get_option("InputSlot", option_count, options);

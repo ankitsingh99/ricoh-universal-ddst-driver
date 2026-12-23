@@ -20,7 +20,6 @@ import sys
 import os
 import subprocess
 import tempfile
-import struct
 from datetime import datetime
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))

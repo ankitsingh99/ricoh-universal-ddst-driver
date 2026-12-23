@@ -9,6 +9,9 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <errno.h>
+#include <limits.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -287,10 +290,27 @@ STATIC unsigned char* pad_to_page(unsigned char* src, unsigned src_stride,
     return dst;
 }
 
+static int parse_copies(const char* arg)
+{
+    char* end = NULL;
+    long val;
+
+    errno = 0;
+    val = strtol(arg, &end, 10);
+    return (errno == 0 && end != arg && *end == '\0' && val >= 1 && val <= INT_MAX)
+        ? (int)val : 1;
+}
+
 int main(int argc, char* argv[])
 {
     int copies = 1;
     int fd = 0;
+    struct sigaction sa;
+
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_handler = SIG_IGN;
+    sigemptyset(&sa.sa_mask);
+    (void)sigaction(SIGPIPE, &sa, NULL);
 
     /*
      * CUPS filter command line arguments:
@@ -301,9 +321,8 @@ int main(int argc, char* argv[])
      * argv[5] = Options
      * argv[6] = Optional filename (if omitted, read from stdin fd=0)
      */
-    if (argc >= 5) {
-        copies = atoi(argv[4]);
-        if (copies < 1) copies = 1;
+    if (argc >= 5 && argv[4]) {
+        copies = parse_copies(argv[4]);
     }
 
     if (argc >= 7 && argv[6] && argv[6][0] != '\0') {

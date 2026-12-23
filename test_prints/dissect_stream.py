@@ -52,18 +52,17 @@ def parse_jbig_bih(bih_bytes: bytes) -> dict:
     }
 
 def dissect_ddst(data: bytes, filename: str) -> str:
-    lines = []
     log = []
     
     sha256 = hashlib.sha256(data).hexdigest()
     log.append("=" * 80)
-    log.append(f"RICOH DDST PROTOCOL EMULATION & STREAM DISSECTION REPORT")
+    log.append("RICOH DDST PROTOCOL EMULATION & STREAM DISSECTION REPORT")
     log.append("=" * 80)
     log.append(f"File Name:            {os.path.basename(filename)}")
     log.append(f"File Size:            {len(data):,} bytes")
     log.append(f"SHA-256 Digest:       {sha256}")
-    log.append(f"Protocol Family:      Ricoh DDST v1 (Bi-level JBIG Stream Framing)")
-    log.append(f"Emulation Engine:     Universal DDST Virtual ASIC v0.3.0")
+    log.append("Protocol Family:      Ricoh DDST v1 (Bi-level JBIG Stream Framing)")
+    log.append("Emulation Engine:     Universal DDST Virtual ASIC v0.3.0")
     log.append(f"Dissection Timestamp: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     log.append("-" * 80)
     log.append("")
@@ -205,13 +204,13 @@ def dissect_lhpl(data: bytes, filename: str) -> str:
     sha256 = hashlib.sha256(data).hexdigest()
     
     log.append("=" * 80)
-    log.append(f"RICOH LHPL PROTOCOL EMULATION & STREAM DISSECTION REPORT")
+    log.append("RICOH LHPL PROTOCOL EMULATION & STREAM DISSECTION REPORT")
     log.append("=" * 80)
     log.append(f"File Name:            {os.path.basename(filename)}")
     log.append(f"File Size:            {len(data):,} bytes")
     log.append(f"SHA-256 Digest:       {sha256}")
-    log.append(f"Protocol Family:      Ricoh LHPL (SP 150 Series / Lenovo OEM Engine)")
-    log.append(f"Emulation Engine:     Universal LHPL Virtual ASIC v0.3.0")
+    log.append("Protocol Family:      Ricoh LHPL (SP 150 Series / Lenovo OEM Engine)")
+    log.append("Emulation Engine:     Universal LHPL Virtual ASIC v0.3.0")
     log.append(f"Dissection Timestamp: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     log.append("-" * 80)
     log.append("")
@@ -241,7 +240,7 @@ def dissect_lhpl(data: bytes, filename: str) -> str:
         sj_valid = (calc_chk == act_chk)
         copies = struct.unpack("<H", sj_frame[8:10])[0]
         
-        log.append(f"  Frame 1: @sj (Start Job Frame)")
+        log.append("  Frame 1: @sj (Start Job Frame)")
         log.append(f"    Offset:           0x{sj_idx:08X}")
         log.append(f"    Frame Size:       {LHPL_CMD_SIZE} bytes")
         log.append(f"    Copies Config:    {copies}")
@@ -272,7 +271,7 @@ def dissect_lhpl(data: bytes, filename: str) -> str:
         res = struct.unpack("<H", sp_frame[42:44])[0]
         c1, c2 = struct.unpack("<HH", sp_frame[44:48])
         
-        log.append(f"  Frame 2: @sp (Start Page Frame)")
+        log.append("  Frame 2: @sp (Start Page Frame)")
         log.append(f"    Offset:           0x{sp_idx:08X}")
         log.append(f"    Frame Size:       {LHPL_CMD_SIZE} bytes")
         log.append(f"    Engine Flags:     0x{flags:04X} (Little-Endian)")
@@ -294,11 +293,11 @@ def dissect_lhpl(data: bytes, filename: str) -> str:
         jbig_data = data[jbig_offset:jbig_offset + comp_size]
         bih = parse_jbig_bih(jbig_data)
         
-        log.append(f"  [STAGE 3] JBIG-KIT T.85 COMPRESSED BITMAP PAYLOAD")
+        log.append("  [STAGE 3] JBIG-KIT T.85 COMPRESSED BITMAP PAYLOAD")
         log.append(f"    Payload Offset:   0x{jbig_offset:08X}")
         log.append(f"    Payload Length:   {len(jbig_data):,} bytes")
         log.append(f"    BIH Raw Hex:      {jbig_data[:20].hex()}")
-        log.append(f"    T.85 Profile:     Single-Progression Bi-level (D=0, P=1)")
+        log.append("    T.85 Profile:     Single-Progression Bi-level (D=0, P=1)")
         log.append(f"    Stripe Height:    {bih.get('stripes_l0')} scanlines (L0)")
         log.append(f"    ATMOV Offset:     MX={bih.get('mx')}, MY={bih.get('my')}")
         log.append(f"    Compression Ratio:{uncomp / len(jbig_data):.2f}:1 ({((1.0 - len(jbig_data)/uncomp)*100.0):.2f}% space savings)")
@@ -315,7 +314,7 @@ def dissect_lhpl(data: bytes, filename: str) -> str:
         act_chk = ep_frame[LHPL_CMD_SIZE - 1]
         ep_valid = (calc_chk == act_chk)
         
-        log.append(f"  Frame 3: @ep (End Page Frame)")
+        log.append("  Frame 3: @ep (End Page Frame)")
         log.append(f"    Offset:           0x{ep_idx:08X}")
         log.append(f"    Frame Size:       {LHPL_CMD_SIZE} bytes")
         log.append(f"    XOR Checksum:     Calc: 0x{calc_chk:02X} | Wire: 0x{act_chk:02X} -> {'[MATCH - PASS]' if ep_valid else '[CHECKSUM MISMATCH - FAIL]'}")
@@ -363,7 +362,7 @@ def dissect_gdi(data: bytes, filename: str) -> str:
     log.append(f"File Size:       {len(data):,} bytes")
     log.append(f"SHA-256 Digest:  {sha256}")
     log.append(f"Dissect Date:    {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
-    log.append(f"Protocol Engine: Ricoh Binary GDI (SP 210 / SP 210SU Series)")
+    log.append("Protocol Engine: Ricoh Binary GDI (SP 210 / SP 210SU Series)")
     log.append("-" * 80)
     
     offset = 0
@@ -380,7 +379,7 @@ def dissect_gdi(data: bytes, filename: str) -> str:
         title = data[56:120].split(b"\x00")[0].decode("ascii", errors="replace")
         
         log.append("[STAGE 1] GDI JOB HEADER (GDIJ)")
-        log.append(f"  Magic Signature:  GDIJ (0x4744494A)")
+        log.append("  Magic Signature:  GDIJ (0x4744494A)")
         log.append(f"  Header Size:      {job_len} bytes")
         log.append(f"  Copies:           {copies}")
         log.append(f"  Toner Save:       {'Enabled' if toner_save else 'Disabled'}")
@@ -395,7 +394,7 @@ def dissect_gdi(data: bytes, filename: str) -> str:
         setup_len = struct.unpack(">I", data[offset+4:offset+8])[0]
         log.append("")
         log.append("[STAGE 2] GDI SETUP PACKET (GJET)")
-        log.append(f"  Magic Signature:  GJET (0x474A4554)")
+        log.append("  Magic Signature:  GJET (0x474A4554)")
         log.append(f"  Setup Size:       {setup_len} bytes")
         offset += setup_len
     
@@ -432,7 +431,6 @@ def dissect_gdi(data: bytes, filename: str) -> str:
             flags, payload_size = struct.unpack(">II", band_hdr[4:12])
             band_w, line_count = struct.unpack(">HH", band_hdr[24:28])
             offset += 32
-            payload = data[offset:offset+payload_size]
             offset += payload_size
             total_bands += 1
             total_payload += payload_size

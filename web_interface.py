@@ -7,7 +7,6 @@ Professional, enterprise-grade network print portal and CUPS administration.
 import sys
 import os
 import io
-import time
 import json
 import re
 import hmac
@@ -32,6 +31,44 @@ app.secret_key = os.environ.get("FLASK_SECRET_KEY") or secrets.token_hex(32)
 app.config["MAX_CONTENT_LENGTH"] = int(os.environ.get("RICOH_MAX_UPLOAD_BYTES", str(50 * 1024 * 1024)))
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = os.environ.get("RICOH_COOKIE_SECURE", "").lower() in ("1", "true", "yes")
+
+SECURITY_CSP = (
+    "default-src 'self'; "
+    "script-src 'self' 'unsafe-inline'; "
+    "style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' data: blob:; "
+    "form-action 'self'; "
+    "frame-ancestors 'none'; "
+    "base-uri 'self'"
+)
+
+
+@app.after_request
+def _apply_security_headers(response):
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "same-origin")
+    response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    response.headers.setdefault("Content-Security-Policy", SECURITY_CSP)
+    return response
+
+
+@app.errorhandler(413)
+def _request_too_large(error):
+    if request.path.startswith("/api/"):
+        return jsonify({"status": "error", "code": "PAYLOAD_TOO_LARGE", "message": "Uploaded file exceeds size limit."}), 413
+    flash("Uploaded file exceeds the configured size limit.", "danger")
+    return redirect(url_for("upload_page")), 413
+
+
+@app.errorhandler(500)
+def _internal_server_error(error):
+    app.logger.error("Unhandled internal server error: %s", error)
+    if request.path.startswith("/api/"):
+        return jsonify({"status": "error", "code": "INTERNAL_ERROR", "message": "Internal server error."}), 500
+    return Response("Internal server error.", status=500, mimetype="text/plain")
 
 REGISTRY_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "registry", "devices.json")
 ALLOWED_MEDIA = {"A4", "Letter", "Legal", "A5", "A6", "JISB5", "Executive"}
@@ -964,7 +1001,6 @@ def qr_code():
 
 @app.route('/')
 def index():
-    printers = fetch_all_printers()
     jobs = fetch_jobs(which='not-completed')
     all_jobs = fetch_jobs(which='all')
     server_on, server_msg, printer_on, printer_msg = check_system_statuses()
@@ -1709,7 +1745,7 @@ def printers_page():
     lan_ip = get_lan_ip()
     port = os.getenv('RICOH_WEB_PORT', '5000')
     
-    content = f"""
+    content = """
     <div class="page-header">
       <div class="page-title">
         <h1>Printer Hardware & Queues</h1>
@@ -1955,7 +1991,8 @@ def upload():
         flash(f"Print job #{job_id} ('{doc_title}') submitted successfully to {printer_name} ({scaling_desc}, {media}).", "success")
         return redirect(url_for('jobs_page'))
     except Exception as e:
-        flash(f"Failed to submit print job: {e}", "danger")
+        app.logger.exception("Failed to submit print job to %s: %s", printer_name, e)
+        flash("Failed to submit print job. Check server logs for details.", "danger")
         return redirect(url_for('upload_page'))
     finally:
         if tmp_path and os.path.exists(tmp_path):
@@ -1975,7 +2012,8 @@ def print_test_page(printer_name):
         job_id = conn.printTestPage(printer_name)
         save_job_history(job_id, {"title": f"Ricoh SP 200 Test Page ({printer_name})", "source": f"Admin ({LOCAL_COMPUTER_NAME})"})
         flash(f"Test page submitted (Job #{job_id}) on {printer_name}.", "success")
-    except Exception as e:
+    except Exception as exc:
+        app.logger.warning("Native printTestPage failed for %s (%s); trying PostScript fallback", printer_name, exc)
         try:
             ps_test = f"""%!PS
 /Helvetica-Bold findfont 24 scalefont setfont
@@ -2008,7 +2046,8 @@ showpage
             save_job_history(job_id, {"title": f"Ricoh SP 200 Test Page ({printer_name})", "source": f"Admin ({LOCAL_COMPUTER_NAME})"})
             flash(f"Test page generated and submitted (Job #{job_id}) on {printer_name}.", "success")
         except Exception as e2:
-            flash(f"Could not print test page: {e2}", "danger")
+            app.logger.exception("Fallback test page failed for %s: %s", printer_name, e2)
+            flash("Could not print test page. Check server logs for details.", "danger")
             
     return redirect(url_for('printers_page'))
 
@@ -2031,7 +2070,8 @@ def toggle_printer_state(printer_name):
             conn.disablePrinter(printer_name, reason="Paused from Console")
             flash(f"Printer '{printer_name}' paused.", "warning")
     except Exception as e:
-        flash(f"Failed to toggle printer state: {e}", "danger")
+        app.logger.exception("Failed to toggle printer state for %s: %s", printer_name, e)
+        flash("Failed to toggle printer state. Check server logs for details.", "danger")
         
     return redirect(url_for('printers_page'))
 
@@ -2046,7 +2086,8 @@ def cancel_job_route(job_id):
         conn.cancelJob(job_id)
         flash(f"Job #{job_id} cancelled.", "info")
     except Exception as e:
-        flash(f"Could not cancel job #{job_id}: {e}", "danger")
+        app.logger.exception("Could not cancel job #%s: %s", job_id, e)
+        flash(f"Could not cancel job #{job_id}. Check server logs for details.", "danger")
         
     return redirect(url_for('jobs_page'))
 
@@ -2061,7 +2102,8 @@ def restart_job_route(job_id):
         conn.restartJob(job_id)
         flash(f"Job #{job_id} restarted.", "success")
     except Exception as e:
-        flash(f"Could not restart job #{job_id}: {e}", "danger")
+        app.logger.exception("Could not restart job #%s: %s", job_id, e)
+        flash(f"Could not restart job #{job_id}. Check server logs for details.", "danger")
         
     return redirect(url_for('jobs_page'))
 

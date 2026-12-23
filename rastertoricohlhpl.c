@@ -17,6 +17,9 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <errno.h>
+#include <limits.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -271,12 +274,29 @@ STATIC void write_job_header(int copies, unsigned dpi, const char* user, const c
         copies, dpi);
 }
 
+static int parse_copies(const char* arg)
+{
+    char* end = NULL;
+    long val;
+
+    errno = 0;
+    val = strtol(arg, &end, 10);
+    return (errno == 0 && end != arg && *end == '\0' && val >= 1 && val <= INT_MAX)
+        ? (int)val : 1;
+}
+
 int main(int argc, char* argv[])
 {
     int copies = 1;
     int fd = 0;
     const char* user = "lp";
     const char* title = "printjob";
+    struct sigaction sa;
+
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_handler = SIG_IGN;
+    sigemptyset(&sa.sa_mask);
+    (void)sigaction(SIGPIPE, &sa, NULL);
 
     if (argc >= 3 && argv[2] && argv[2][0] != '\0') {
         user = argv[2];
@@ -285,8 +305,7 @@ int main(int argc, char* argv[])
         title = argv[3];
     }
     if (argc >= 5 && argv[4] && argv[4][0] != '\0') {
-        copies = atoi(argv[4]);
-        if (copies < 1) copies = 1;
+        copies = parse_copies(argv[4]);
     }
     if (argc >= 7 && argv[6] && argv[6][0] != '\0') {
         fd = open(argv[6], O_RDONLY);

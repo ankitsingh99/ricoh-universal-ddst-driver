@@ -6,6 +6,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$SCRIPT_DIR"
 CC="${CC:-clang}"
 SAN_FLAGS="-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -Wall -Wextra"
+export UBSAN_OPTIONS="halt_on_error=1:print_stacktrace=1"
 TMP_DIR="$(mktemp -d -t ricoh_san_XXXXXX)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 

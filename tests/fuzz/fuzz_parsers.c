@@ -26,11 +26,13 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     ricoh_redact_serials(text, out, sizeof(out));
     (void)ricoh_lhpl_xor(data, size);
 
-    uint16_t vid = size >= 2 ? (uint16_t)((data[0] << 8) | data[1]) : 0;
-    uint16_t pid = size >= 4 ? (uint16_t)((data[2] << 8) | data[3]) : 0;
+    uint16_t vid = size >= 2 ? (uint16_t)(((uint32_t)data[0] << 8) | data[1]) : 0;
+    uint16_t pid = size >= 4 ? (uint16_t)(((uint32_t)data[2] << 8) | data[3]) : 0;
     (void)ricoh_match_device(vid, pid, text);
 
-    uint32_t w = size >= 8 ? (uint32_t)((data[4] << 24) | (data[5] << 16) | (data[6] << 8) | data[7]) : 0;
+    uint32_t w = size >= 8
+        ? (((uint32_t)data[4] << 24) | ((uint32_t)data[5] << 16) | ((uint32_t)data[6] << 8) | data[7])
+        : 0;
     (void)ricoh_gdi_align_width(w);
     (void)ricoh_gdi_band_count(w);
 

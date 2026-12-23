@@ -20,8 +20,20 @@ def main() -> int:
     resp = client.post("/api/scan", json={"resolution": "300", "mode": "gray", "format": "png"})
     assert resp.status_code == 403, f"Expected 403 CSRF rejection, got {resp.status_code}"
 
-    # 2. Acquire CSRF token via /scan page and confirm offline (no external CDN fonts)
-    scan_html = client.get("/scan").data.decode("utf-8")
+    # 2. Acquire CSRF token via /scan page and confirm offline (no external CDN fonts) + security headers
+    for route in ("/", "/upload", "/scan", "/jobs", "/printers", "/admin"):
+        page_resp = client.get(route)
+        assert page_resp.status_code == 200, f"GET {route} returned {page_resp.status_code}"
+        page_body = page_resp.data.decode("utf-8")
+        assert "{url_for(" not in page_body, f"Unrendered template expression on {route}"
+        assert "{lan_ip}" not in page_body, f"Unrendered placeholder on {route}"
+    scan_resp = client.get("/scan")
+    assert scan_resp.headers.get("X-Content-Type-Options") == "nosniff"
+    assert scan_resp.headers.get("X-Frame-Options") == "DENY"
+    assert scan_resp.headers.get("Referrer-Policy") == "same-origin"
+    csp = scan_resp.headers.get("Content-Security-Policy", "")
+    assert "default-src 'self'" in csp and "frame-ancestors 'none'" in csp
+    scan_html = scan_resp.data.decode("utf-8")
     assert "fonts.googleapis.com" not in scan_html, "External Google Fonts CDN should be removed"
     m = re.search(r'name="csrf-token"\s+content="([^"]+)"', scan_html)
     assert m, "CSRF meta token missing on /scan"

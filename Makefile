@@ -5,7 +5,10 @@
 # ==============================================================================
 
 CC            ?= gcc
-CFLAGS        ?= -O2 -Wall -Wextra
+# Hardened, portable warning baseline (vendor jbig/ compiled separately so
+# strict flags never get drowned by third-party conversion warnings).
+CFLAGS        ?= -O2 -Wall -Wextra -Wformat=2 -Werror=format-security -fstack-protector-strong
+VENDOR_CFLAGS ?= -O2 -Wall -Wextra -Wno-conversion -Wno-sign-conversion
 FILTER         = rastertoricohddst
 LEGACY_FILTER  = rastertoricohjbig
 LHPL_FILTER    = rastertoricohlhpl
@@ -62,8 +65,14 @@ $(FILTER): $(SRC)
 $(LEGACY_FILTER): rastertoricohjbig.c
 	$(CC) $(CFLAGS) $(CPPFLAGS) $$(cups-config --cflags 2>/dev/null) $(LDFLAGS) -o $@ $< $(LIBS) $$(cups-config --libs 2>/dev/null)
 
-$(LHPL_FILTER): rastertoricohlhpl.c jbig/jbig85.c jbig/jbig_ar.c
-	$(CC) $(CFLAGS) $(CPPFLAGS) -Ijbig $$(cups-config --cflags 2>/dev/null) $(LDFLAGS) -o $@ rastertoricohlhpl.c jbig/jbig85.c jbig/jbig_ar.c $(LIBS) $$(cups-config --libs 2>/dev/null)
+jbig/jbig85.o: jbig/jbig85.c
+	$(CC) $(VENDOR_CFLAGS) $(CPPFLAGS) -Ijbig -c -o jbig/jbig85.o jbig/jbig85.c
+
+jbig/jbig_ar.o: jbig/jbig_ar.c
+	$(CC) $(VENDOR_CFLAGS) $(CPPFLAGS) -Ijbig -c -o jbig/jbig_ar.o jbig/jbig_ar.c
+
+$(LHPL_FILTER): rastertoricohlhpl.c jbig/jbig85.o jbig/jbig_ar.o
+	$(CC) $(CFLAGS) $(CPPFLAGS) -Ijbig $$(cups-config --cflags 2>/dev/null) $(LDFLAGS) -o $@ rastertoricohlhpl.c jbig/jbig85.o jbig/jbig_ar.o $(LIBS) $$(cups-config --libs 2>/dev/null)
 
 $(GDI_FILTER): rastertoricohgdi.c gdi/ricoh_gdi.c gdi/ricoh_jbig.c
 	$(CC) $(CFLAGS) $(CPPFLAGS) -Igdi $$(cups-config --cflags 2>/dev/null) $(LDFLAGS) -o $@ rastertoricohgdi.c gdi/ricoh_gdi.c gdi/ricoh_jbig.c $(LIBS) $$(cups-config --libs 2>/dev/null)
@@ -362,5 +371,5 @@ docker-build:
 	docker build -t ghcr.io/ankitsingh99/ricoh-universal-ddst-driver:$(VERSION) -t ghcr.io/ankitsingh99/ricoh-universal-ddst-driver:latest .
 
 clean:
-	rm -f $(FILTER) $(LEGACY_FILTER) $(LHPL_FILTER) $(GDI_FILTER) $(SCAN_BIN) $(SCAN_LIB) $(WIRE_LIB) $(PROBE_BIN) ricoh-pappl libsane-ricohrtscan.so scanner/*.o src/libricohwire/common/*.o tests/generate_test_raster *.gcda *.gcno *.gcov *.o
+	rm -f $(FILTER) $(LEGACY_FILTER) $(LHPL_FILTER) $(GDI_FILTER) $(SCAN_BIN) $(SCAN_LIB) $(WIRE_LIB) $(PROBE_BIN) ricoh-pappl libsane-ricohrtscan.so scanner/*.o src/libricohwire/common/*.o jbig/*.o tests/generate_test_raster *.gcda *.gcno *.gcov *.o
 	rm -rf $(DIST_DIR) build

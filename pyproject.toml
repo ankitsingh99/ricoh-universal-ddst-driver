@@ -1,0 +1,24 @@
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+exclude = [
+    ".git",
+    ".venv",
+    "__pycache__",
+    "build",
+    "dist",
+    "jbig",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "S"]
+ignore = [
+    "E501",  # line length handled gradually across inline HTML templates
+    "S101",  # tests use assert statements
+    "S603",  # subprocess calls pass explicit argument lists without shell=True
+    "S607",  # standard PATH resolution for cups/system utilities
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]
+"tools/*" = ["S"]

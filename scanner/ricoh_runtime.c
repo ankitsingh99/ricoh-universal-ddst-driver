@@ -18,8 +18,6 @@
 #define O_NOFOLLOW 0
 #endif
 
-#define RICOH_LOCK_PATH "/tmp/com.ricoh.sp210su.device.lock"
-
 static int (*legacy_busy_check)(void *context);
 static void *legacy_busy_context;
 
@@ -133,14 +131,14 @@ static RicohResultCode file_sink_begin(void *context,
         char *slash;
         int length;
 
-        if (strlen(sink->destination) >= sizeof(directory)) {
+        int dir_len = snprintf(directory, sizeof(directory), "%s", sink->destination);
+        if (dir_len < 0 || (size_t)dir_len >= sizeof(directory)) {
             close_fd(&sink->raw_fd);
             return RICOH_RESULT_OUTPUT_IO;
         }
-        strcpy(directory, sink->destination);
         slash = strrchr(directory, '/');
         if (!slash) {
-            strcpy(directory, ".");
+            memcpy(directory, ".", 2);
         } else if (slash == directory) {
             directory[1] = '\0';
         } else {
