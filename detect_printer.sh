@@ -429,7 +429,6 @@ if [ "${BASH_SOURCE[0]}" = "${0}" ]; then
         generate_unsupported_report
     elif [ "$MODE" = "json" ]; then
         if [ -n "$DETECTED_MODEL" ]; then
-            local safe_uri
             safe_uri="$(printf '%s' "$DETECTED_URI" | redact_text)"
             if command -v python3 >/dev/null 2>&1; then
                 python3 - "$DETECTED_MODEL" "$DETECTED_PROTOCOL" "$DETECTED_FILTER" "$DETECTED_PPD" "$DETECTED_QUEUE" "$safe_uri" "$DETECTED_SOURCE" "$DETECTED_SCANNER" "$DETECTED_SUPPORT_STATUS" "$DETECTED_SCAN_STATUS" << 'PYEOF'
