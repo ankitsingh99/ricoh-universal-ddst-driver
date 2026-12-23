@@ -226,6 +226,31 @@
       }
     },
     {
+      "id": "ricoh-sp-c240sf",
+      "manufacturer": "Ricoh",
+      "model": "Aficio SP C240SF",
+      "aliases": ["SP C240SF", "SPC240SF"],
+      "identities": [
+        { "ieee1284_contains": "SP C240SF", "source": "GitHub issue #10 (network raw TCP 9100 capture)" }
+      ],
+      "protocol": { "id": "gdi", "engine": "rastertoricohgdi", "ppd": "ppd/ricoh-sp210su.ppd", "scanner_protocol": "unknown" },
+      "capabilities": { "print": true, "scan": "unknown", "duplex": "unknown", "color": false, "max_dpi": "1200x600" },
+      "support": {
+        "status": "protocol_candidate",
+        "scan_status": "unknown",
+        "evidence_level": "E1_PROTOCOL_INFERRED",
+        "scan_evidence_level": "E0_UNVERIFIED",
+        "confidence": "medium",
+        "evidence": [
+          { "type": "community_report", "os": "Windows (capture) -> raw TCP 9100", "connection": "socket:9100", "result": "unverified", "contributor": "@puntopaz", "date": "2026-12-23", "reference": "GitHub issue #10 (Windows PRN prints via nc 9100; driver output not yet tested)" }
+        ],
+        "limitations": [
+          "Uses Binary GDI framing (120B GDIJ, 168B GJET, 64B GDIP, 32B GDIB, 4B JIDG) at 1200x600 DPI with JBIG1 OPTIONS=0x40.",
+          "Current rastertoricohgdi targets 600x600 mono SP 210SU; SP C240SF variant and color planes are not yet implemented or physically tested."
+        ]
+      }
+    },
+    {
       "id": "lenovo-lhpl-candidates",
       "manufacturer": "Lenovo",
       "model": "LJ2208 / M7208 / M7268 / M100D / L100D",

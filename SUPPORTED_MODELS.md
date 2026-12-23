@@ -19,6 +19,7 @@ Machine-readable source of truth: [`registry/devices.json`](registry/devices.jso
 | **Ricoh SP 110 / 111 / 112** | `05ca:0448` (SU) | DDST / RtScan | `E1_PROTOCOL_INFERRED` | `E1_PROTOCOL_INFERRED` | manual | Mock scanner tests only; no physical scan |
 | **Ricoh SP 210 / 211 / 212 / 213 / 220** | `unknown` | DDST | `E1_PROTOCOL_INFERRED` | `E0_UNVERIFIED` | manual | Protocol spec only |
 | **Ricoh SP 210SU–213SU MFP** | `05ca:044f` | Binary GDI / RtScan | `E1_PROTOCOL_INFERRED` | `E1_PROTOCOL_INFERRED` | manual | Mock GDI & scanner tests only; no physical scan |
+| **Ricoh Aficio SP C240SF** | `unknown` (TCP 9100) | Binary GDI (1200×600 variant) | `E1_PROTOCOL_INFERRED` | `E0_UNVERIFIED` | unknown | Issue `#10` (`@puntopaz` Windows `.prn` prints via `nc 9100`; driver variant not yet tested) |
 | **Ricoh SP 230DNw / 230SFNw** | `unknown` | DDST | `E1_PROTOCOL_INFERRED` | `E0_UNVERIFIED` | candidate | Protocol spec only |
 | **Ricoh SP 310 / 311 / 325 / 3710** | `unknown` | DDST | `E1_PROTOCOL_INFERRED` | `E0_UNVERIFIED` | candidate | Protocol spec only |
 | **Lenovo LJ2208 / M7208 / M7268 / M100D / L100D** | `unknown` | LHPL | `E0_UNVERIFIED` | `E0_UNVERIFIED` | unknown | OEM candidate only |
