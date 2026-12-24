@@ -234,21 +234,20 @@
         { "usb_vid": "05ca", "usb_pid": "042a", "ieee1284_contains": "SP C240SF", "source": "GitHub issue #10 (lsusb & network raw TCP 9100 capture)" }
       ],
       "protocol": { "id": "gdi", "engine": "rastertoricohgdi", "ppd": "ppd/ricoh-sp210su.ppd", "scanner_protocol": "unknown" },
-      "capabilities": { "print": true, "scan": "unknown", "duplex": "unknown", "color": false, "max_dpi": "1200x600" },
+      "capabilities": { "print": true, "scan": "unknown", "duplex": "auto_unverified", "color": true, "max_dpi": "1200x600" },
       "support": {
         "status": "protocol_candidate",
         "scan_status": "unknown",
         "evidence_level": "E1_PROTOCOL_INFERRED",
         "scan_evidence_level": "E0_UNVERIFIED",
-        "confidence": "medium",
+        "confidence": "high",
         "evidence": [
-          { "type": "community_report", "os": "Windows (capture) -> raw TCP 9100", "connection": "socket:9100", "result": "unverified", "contributor": "@puntopaz", "date": "2026-12-23", "reference": "GitHub issue #10 (Windows PRN prints via nc 9100; driver output not yet tested)" }
+          { "type": "community_report", "os": "Windows (capture) -> raw TCP 9100", "connection": "socket:9100", "result": "unverified", "contributor": "@puntopaz", "date": "2026-12-24", "reference": "GitHub issue #10 (4-plane KCMY color, 4-page duplex, and multi-copy captures dissected)" }
         ],
         "limitations": [
-          "Uses Binary GDI framing (120B GDIJ, 168B GJET, 64B GDIP, 32B GDIB, 4B JIDG) with JBIG1 OPTIONS=0x40 and fixed YD=6816 (600 DPI vertical).",
-          "Observed flags: GDIJ +0x0c Economy Color (0x00/0x01), GDIJ +0x10 Duplex (0x00/0x02), GDIJ +0x18 mode flag (0x00/0x01), GDIJ +0x21 Gradation (0x00=4768, 0x01=9536, 0x03=19072), GJET +0x94..+0x97 KCMY enable mask.",
-          "All captures so far carry a single P=1 JBIG1 grayscale stream; true 4-plane CMYK encoding and 2-page duplex back-side rotation are not yet captured.",
-          "Current rastertoricohgdi targets 600x600 mono SP 210SU; SP C240SF variant is not yet implemented or physically tested."
+          "4-plane K,C,M,Y Binary GDI framing fully dissected (GDIB +0x08..+0x17 hold K,C,M,Y uint32 lengths; GJET +0x94..+0x97 hold K,C,M,Y mask; GDIJ +0x10 duplex, +0x18 color, +0x21 gradation).",
+          "Duplex emits back side first (pages 2,1,4,3) with GDIP +0x21 flags 0x05 (front) / 0x0d (back) / 0x2d (blank back).",
+          "Current rastertoricohgdi targets 600x600 mono SP 210SU; SP C240SF color/duplex implementation and physical test are still pending."
         ]
       }
     },
