@@ -90,7 +90,7 @@ def _csrf_protect():
             if request.path.startswith("/api/"):
                 return jsonify({"status": "error", "code": "CSRF_INVALID", "message": "Missing or invalid CSRF token"}), 403
             flash("Session security token missing or invalid. Please reload and try again.", "danger")
-            return redirect(request.referrer or url_for("index")), 403
+            return redirect(url_for("index")), 403
 
 def ps_escape(value):
     return str(value or "").replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)").replace("\r", " ").replace("\n", " ")
@@ -216,8 +216,9 @@ def check_system_statuses():
             printer_on = False
             printer_msg = "Standby / Powered Off"
     except Exception as e:
+        app.logger.error("Error checking printer status: %s", e)
         printer_on = False
-        printer_msg = f"Error: {e}"
+        printer_msg = "Status Unavailable"
         
     return server_on, server_msg, printer_on, printer_msg
 
