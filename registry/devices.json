@@ -242,10 +242,11 @@
         "scan_evidence_level": "E0_UNVERIFIED",
         "confidence": "high",
         "evidence": [
-          { "type": "community_report", "os": "Windows (capture) -> raw TCP 9100", "connection": "socket:9100", "result": "unverified", "contributor": "@puntopaz", "date": "2026-12-24", "reference": "GitHub issue #10 (4-plane KCMY color, 4-page duplex, and multi-copy captures dissected)" }
+          { "type": "community_report", "os": "Windows (capture) -> raw TCP 9100", "connection": "socket:9100", "result": "unverified", "contributor": "@puntopaz", "date": "2026-12-24", "reference": "GitHub issue #10 (4-plane KCMY color, 4-page duplex, multi-copy, and Paper tab captures dissected)" }
         ],
         "limitations": [
-          "4-plane K,C,M,Y Binary GDI framing fully dissected (GDIB +0x08..+0x17 hold K,C,M,Y uint32 lengths; GJET +0x94..+0x97 hold K,C,M,Y mask; GDIJ +0x10 duplex, +0x18 color, +0x21 gradation).",
+          "4-plane K,C,M,Y Binary GDI framing fully dissected (GDIB +0x08..+0x17 hold K,C,M,Y uint32 lengths; GJET +0x94..+0x97 hold K,C,M,Y mask; GDIJ +0x10 duplex, +0x14..+0x17 packed timestamp, +0x18 color, +0x21 gradation).",
+          "Paper tab verified: GDIP +0x08 uses Windows DMPAPER_* codes, +0x09 matches ricoh_gdi_tray, +0x0a uses 15 SP C240SF-specific media codes (diverges from SP 210SU Plain/Thin); last band obeys bh = YD + 2 (up to 258 on Letter).",
           "Duplex emits back side first (pages 2,1,4,3) with GDIP +0x21 flags 0x05 (front) / 0x0d (back) / 0x2d (blank back).",
           "Current rastertoricohgdi targets 600x600 mono SP 210SU; SP C240SF color/duplex implementation and physical test are still pending."
         ]
