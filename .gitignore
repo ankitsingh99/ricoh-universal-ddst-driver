@@ -5,8 +5,6 @@ rastertoricohlhpl
 rastertoricohgdi
 ricoh-scan
 ricoh-probe
-ricoh-pappl
-libsane-ricohrtscan.so
 *.a
 .env
 tests/generate_test_raster

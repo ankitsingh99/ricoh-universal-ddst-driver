@@ -28,7 +28,7 @@ CPPFLAGS      += -I/usr/local/include -I/usr/pkg/include -I/opt/homebrew/include
 LDFLAGS       += -L/usr/local/lib -L/usr/pkg/lib -L/opt/homebrew/lib
 LIBS          ?= -lcups -lcupsimage -ljbig
 
-.PHONY: all build scanner ricohwire probe pappl sane install uninstall register detect test test-coverage test-gdi test-scanner test-network test-os test-prints test-registry test-golden test-web test-driverctl test-core test-tools test-sanitizers enable-sharing disable-sharing status-sharing clean help package package-deb package-pkg package-tar dist
+.PHONY: all build scanner ricohwire probe install uninstall register detect test test-coverage test-gdi test-scanner test-network test-os test-prints test-registry test-golden test-web test-driverctl test-core test-tools test-sanitizers enable-sharing disable-sharing status-sharing clean help package package-deb package-pkg package-tar dist
 
 all: build scanner ricohwire probe
 
@@ -99,22 +99,6 @@ ricohwire: $(WIRE_LIB)
 
 probe: $(WIRE_LIB)
 	$(CC) $(CFLAGS) $(CPPFLAGS) -Isrc/libricohwire/include -I. -o $(PROBE_BIN) tools/ricoh_probe.c gdi/ricoh_gdi.c $(WIRE_LIB)
-
-pappl: $(WIRE_LIB)
-	@if pkg-config --exists pappl 2>/dev/null; then \
-		echo "Building experimental ricoh-pappl..."; \
-		$(CC) $(CFLAGS) -DHAVE_PAPPL -Isrc/libricohwire/include $$(pkg-config --cflags pappl) -o ricoh-pappl src/pappl/ricoh_pappl.c $(WIRE_LIB) $$(pkg-config --libs pappl); \
-	else \
-		echo "libpappl not installed; skipping experimental ricoh-pappl build."; \
-	fi
-
-sane: $(SCAN_LIB)
-	@if [ -f /usr/include/sane/sane.h ] || [ -f /opt/homebrew/include/sane/sane.h ]; then \
-		echo "Building experimental libsane-ricohrtscan..."; \
-		$(CC) $(CFLAGS) -fPIC -shared -DHAVE_SANE -Iscanner -o libsane-ricohrtscan.so src/sane/ricohrtscan.c $(SCAN_LIB); \
-	else \
-		echo "sane-backends headers not installed; skipping experimental SANE backend build."; \
-	fi
 
 scanner: $(SCAN_LIB)
 	@if pkg-config --exists libusb-1.0 2>/dev/null || [ -f "/opt/homebrew/include/libusb-1.0/libusb.h" ] || [ -f "/usr/include/libusb-1.0/libusb.h" ]; then \
@@ -371,5 +355,5 @@ docker-build:
 	docker build -t ghcr.io/ankitsingh99/ricoh-universal-ddst-driver:$(VERSION) -t ghcr.io/ankitsingh99/ricoh-universal-ddst-driver:latest .
 
 clean:
-	rm -f $(FILTER) $(LEGACY_FILTER) $(LHPL_FILTER) $(GDI_FILTER) $(SCAN_BIN) $(SCAN_LIB) $(WIRE_LIB) $(PROBE_BIN) ricoh-pappl libsane-ricohrtscan.so scanner/*.o src/libricohwire/common/*.o jbig/*.o tests/generate_test_raster *.gcda *.gcno *.gcov *.o
+	rm -f $(FILTER) $(LEGACY_FILTER) $(LHPL_FILTER) $(GDI_FILTER) $(SCAN_BIN) $(SCAN_LIB) $(WIRE_LIB) $(PROBE_BIN) scanner/*.o src/libricohwire/common/*.o jbig/*.o tests/generate_test_raster *.gcda *.gcno *.gcov *.o
 	rm -rf $(DIST_DIR) build
