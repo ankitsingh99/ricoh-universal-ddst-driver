@@ -3,6 +3,7 @@
 [![CI](https://github.com/ankitsingh99/ricoh-universal-ddst-driver/actions/workflows/ci.yml/badge.svg)](https://github.com/ankitsingh99/ricoh-universal-ddst-driver/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/ankitsingh99/ricoh-universal-ddst-driver?color=blue)](https://github.com/ankitsingh99/ricoh-universal-ddst-driver/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Vibe score](https://isvibecoded.com/api/badge?repo=ankitsingh99/ricoh-universal-ddst-driver)](https://isvibecoded.com/ankitsingh99/ricoh-universal-ddst-driver)
 
 Native CUPS raster filters and PPD profiles for Ricoh DDST, Binary GDI, and LHPL laser printers (plus RtScan USB flatbed scanning on supported MFP models) on Linux, FreeBSD, OpenBSD, NetBSD, macOS (Apple Silicon and Intel), and Solaris/illumos.
 
