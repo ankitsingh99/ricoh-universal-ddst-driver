@@ -74,6 +74,6 @@ All 23 captures parsed cleanly (`exact=True`, `JIDG` trailer present). All 14 `p
 
 ### Additional Framing & ITU-T T.82 (JBIG1) Notes
 - **Last-band `bh = YD + 2` invariant:** Observed across every paper size and `booklet` (`A4`: 160/158, `A5`: 154/152, `Legal`: 10/8, `Letter`: **258/256**, `booklet`: 81/79). When `height % 256 == 2` (Letter `6402`), the Windows driver merges the 2-line remainder into the final band (`bh=258`, `YD=256`) instead of emitting a `YD=0` band — `ricoh_gdi_make_band()` must relax its `<= 256` check before implementing an SP C240SF emitter.
-- **JBIG1 BIH flags:** `ORDER = 0x03` (`JBG_ILEAVE | JBG_SMID`), `OPTIONS = 0x40` (`JBG_LRLTWO`, 2-line lowest-resolution template; SP 210SU uses `0x48 = JBG_LRLTWO | JBG_TPBON`).
+- **JBIG1 BIH flags:** `ORDER = 0x03` (`JBG_ILEAVE | JBG_SMID`), `OPTIONS = 0x40` (`JBG_LRLTWO`, 2-line lowest-resolution template — matches SP 210SU `RICOH_JBIG_OPTIONS = 0x40` in `gdi/ricoh_jbig.h`, whereas DDST `rastertoricohddst` uses `0x48 = JBG_LRLTWO | JBG_TPBON`).
 - `Booklet` emits 2 `GDIP` pages (**Page 2 first**, `GDIP +0x21=0x0d` or blank `0x2d`; then **Page 1** with `0x05`), each carrying 28 `GDIB` bands (last band height `81`, total `6993` lines) while `GDIP +0x36..+0x37=0x001a` (`26`).
 - Real 4-plane `K, C, M, Y` encoding is now **100% verified byte-for-byte** across `speed`, `standard`, `fine`, `economy on/off`, `icm`, and `only-*` captures (`exact=True`, `JIDG` trailer reached on all 27 bands).
