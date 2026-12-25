@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
-# ==============================================================================
 # Ricoh DDST/GDI/LHPL Driver - Comprehensive Multi-OS Compatibility Test Suite
 # Validates compatibility across Linux, FreeBSD, OpenBSD, NetBSD, macOS, and Solaris
-# ==============================================================================
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

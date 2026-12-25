@@ -1,8 +1,6 @@
-# ==============================================================================
 # Ricoh Universal DDST/GDI/LHPL Driver Suite - Universal Makefile
 # Supports: Linux, FreeBSD, OpenBSD, NetBSD, macOS (Darwin), Solaris/illumos, AIX
 # Compatible with both GNU make (gmake) and BSD make (bmake / fmake)
-# ==============================================================================
 
 CC            ?= gcc
 # Hardened, portable warning baseline (vendor jbig/ compiled separately so

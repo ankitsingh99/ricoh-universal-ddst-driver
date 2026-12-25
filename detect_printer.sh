@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ==============================================================================
 # Ricoh Universal DDST/GDI/LHPL Driver Suite - Auto Printer Model Detection Utility
 # Inspects USB buses, IEEE 1284 Device IDs, and CUPS discovery backends to
 # identify connected Ricoh laser printer models and select matching protocols.
@@ -16,7 +15,6 @@
 #   ./detect_printer.sh --submit   # Directly submit GitHub issue via 'gh' CLI (if authenticated)
 #
 # SPDX-License-Identifier: MIT
-# ==============================================================================
 
 set -euo pipefail
 

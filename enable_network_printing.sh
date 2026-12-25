@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
-# ==============================================================================
 # Ricoh Universal DDST Driver - Mobile & Network Printing Configuration
 # Enables AirPrint (iOS) and IPP (Android / Windows / Linux) network printing
 # with persistent mDNS advertisement and offline job spooling.
 # Supports: Linux, FreeBSD, OpenBSD, NetBSD, macOS (Darwin), Solaris/illumos
-# ==============================================================================
 
 set -euo pipefail
 

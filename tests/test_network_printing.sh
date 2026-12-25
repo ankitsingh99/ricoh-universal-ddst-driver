@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
-# ==============================================================================
 # Ricoh DDST Driver - Network & Mobile Printing Integration Test Suite
 # Validates IPP remote endpoints, AirPrint mDNS registration, offline spooling,
 # and CUPS error recovery policies.
-# ==============================================================================
 
 set -euo pipefail
 

@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
-# ==============================================================================
 # Ricoh DDST/GDI/LHPL Driver Suite - Universal Uninstaller Script
 # Compatible with Linux, FreeBSD, OpenBSD, NetBSD, macOS, and Solaris/Unix
-# ==============================================================================
 
 set -euo pipefail
 

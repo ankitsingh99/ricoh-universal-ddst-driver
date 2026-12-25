@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-# ==============================================================================
 # Ricoh Universal DDST/GDI/LHPL Driver - Debian/Ubuntu (.deb) Package Generator
-# ==============================================================================
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

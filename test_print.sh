@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
-# ==============================================================================
 # Ricoh Universal Driver Suite (DDST & LHPL) - Test Print Script
 # Compatible with Linux, FreeBSD, OpenBSD, NetBSD, macOS, and Unix
-# ==============================================================================
 
 set -euo pipefail
 

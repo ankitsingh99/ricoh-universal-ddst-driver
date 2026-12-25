@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-# ==============================================================================
 # generate_all.sh — Build filters and generate all test prints & emulation logs
-# ==============================================================================
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

@@ -1,8 +1,5 @@
 #!/usr/bin/env python3
-"""Ricoh SP 200 & CUPS Print Management Console.
-
-Professional, enterprise-grade network print portal and CUPS administration.
-"""
+"""Local CUPS print queue monitor and scanner UI."""
 
 import sys
 import os
