@@ -233,9 +233,9 @@ Each page begins with its geometry parameters:
 #### JBIG1 Compression (ITU-T T.82)
 The compressed binary BIE payload follows immediately after `@PJL SET IMAGELEN=...`.
 - Encoded using `libjbig` (`jbg_enc_init` and `jbg_enc_options`).
-- **Options**: `0x48` (`JBG_HITOLO | JBG_VLENGTH`).
-- **Order**: `0x03` (`JBG_ILEAVE | JBG_SMID`).
-- **Lines Per Stripe (LDP)**: `128`.
+- Options: `0x48` (`JBG_LRLTWO | JBG_TPBON`).
+- Order: `0x03` (`JBG_ILEAVE | JBG_SMID`).
+- Lines per stripe (`L0`): `128`.
 
 #### Page Trailer & Paper Eject
 Immediately following the raw BIE byte sequence:
@@ -289,34 +289,9 @@ The Ricoh SP 150 series and compatible OEM engines (e.g. Lenovo LJ2268, M100D, L
 
 ---
 
-### 4.3 Ricoh Binary GDI Protocol Architecture (`rastertoricohgdi`)
+### 4.3 Ricoh Binary GDI Protocol (`rastertoricohgdi`)
 
-The Ricoh SP 210SU MFP and related multifunction series utilize a pure **Binary GDI Framing Protocol** featuring striped payload blocks and strict 32-byte alignment:
-
-1. **Packet Structure Overview**:
-   Every binary packet begins with a 16-byte fixed header:
-   ```c
-   typedef struct {
-       uint32_t magic;           /* Big-endian: 'GDIJ', 'GDIP', 'GDIB', 'JIDG', 'GJET' */
-       uint16_t version;         /* Protocol version (typically 0x0100) */
-       uint16_t command_id;      /* Specific command identifier */
-       uint32_t payload_len;     /* Length of following payload in bytes */
-       uint32_t flags;           /* Bitmask flags (compression, end-of-stripe, etc.) */
-   } __attribute__((packed)) ricoh_gdi_header_t;
-   ```
-
-2. **Packet Flow Sequence**:
-   - **`GDIJ` (Job Preamble)**: Emitted at the start of a print job. Encapsulates media type, default resolution, total page count, and job metadata.
-   - **`GDIP` (Page Envelope)**: Emitted at the beginning of each page. Contains raster geometry ($W \times H$), printable area offsets, page number, and orientation flags.
-   - **`GDIB` (Block / Stripe Payload)**: Transmits compressed JBIG raster data in discrete blocks of 256 scanlines.
-     - **32-Byte Boundary Padding**: If the compressed JBIG stripe length is not an exact multiple of 32 bytes, null padding (`0x00`) is appended to align with the hardware FIFO DMA transfer boundary.
-   - **`JIDG` (Block Trailer / Eject)**: Emitted when all stripes for a page have been transmitted. Signals the print engine to commit toner, fuse the image, and eject the page.
-   - **`GJET` (Job Epilogue)**: Emitted at the end of the entire print job to release USB endpoint buffers and reset engine state.
-
-3. **256-Line Block Striping Pipeline**:
-   The input page is sliced into horizontal bands:
-   $$\text{Total Blocks} = \left\lceil \frac{\text{Height}}{256} \right\rceil$$
-   Each stripe is compressed independently using single-progression JBIG (ITU-T T.85/T.82 compatible) with reset markers, ensuring that transmission errors in one block do not corrupt downstream raster rendering.
+The SP 210SU series uses big-endian record envelopes (`120B GDIJ`, `168B GJET` setup, `64B GDIP`, `32B GDIB` header per 256-line band, `4B JIDG` job-end trailer, and `16B GDIC CANCEL     ` on error). Each band payload is JBIG1-compressed and zero-padded to `20 + ceil((len - 20) / 32) * 32` bytes. See [`docs/protocols/BINARY_GDI.md`](docs/protocols/BINARY_GDI.md) for the full record layout and the observed SP C240SF 4-plane `K, C, M, Y` variant.
 
 ---
 
@@ -338,7 +313,7 @@ sequenceDiagram
     actor MFP as Ricoh SP 210SU MFP Hardware
 
     Client->>Driver: Initialize Scanner (DPI=300, Mode=Gray)
-    Driver->>USB: Open Device (VID: 0x05ca, PID: 0x0428)
+    Driver->>USB: Open Device (VID: 0x05ca, PID: 0x044f)
     USB->>MFP: Claim Interface 0
     Driver->>USB: Send Opcode 0x01 (Probe / Handshake)
     USB->>MFP: Bulk OUT (Endpoint 0x02, 64-byte frame)
@@ -366,20 +341,13 @@ sequenceDiagram
 ```
 
 ### 5.2 Command Framing & Opcodes
-All scanner commands are framed into 64-byte packets with a 1-byte XOR checksum across bytes 0..62. The primary opcodes include:
-- **`0x01` (Initialize & Probe)**: Verifies ASIC presence, firmware version, and optical carriage readiness.
-- **`0x02` (Calibrate & Lamp Control)**: Ignites the cold cathode/LED lamp, homes the carriage, and uploads shading correction lookup tables (LUT).
-- **`0x03` (Start Scan)**: Transmits target scanning area ($X_0, Y_0, X_1, Y_1$), optical resolution (300 or 600 DPI), and color depth.
-- **`0x01` (`RICOH_OP_GET_STATUS`)**: Queries readiness (1–8 byte reply).
-- **`0x02` (`RICOH_OP_GET_PARAMETER`)**: Reads 36-byte scanner capability block.
-- **`0x03` (`RICOH_OP_SET_PARAMETER`)** & **`0x09` (`RICOH_OP_SET_LUT`)**: Configures DPI/mode/bounds and loads 3 × 1024-byte LUTs (write-only).
-- **`0x04` (`RICOH_OP_START_SCAN`)**: Starts flatbed scan (write-only), followed by bulk IN pixel reads on endpoint `0x82`.
-- **`0x05` (`RICOH_OP_STOP_SCAN`)**: Stops acquisition during completion or recovery.
-- **`0x05` (Status Query)**: Polls motor state, paper presence, and lid sensor.
-- **`0x06` (Cancel Scan)**: Immediately decelerates stepper motor and aborts active transfer.
-- **`0x07` (Home Carriage)**: Repositions the optical head to the optical home switch.
-- **`0x08` (Park Carriage & Shutdown Lamp)**: Parks carriage in the protective lock position and switches off illumination.
-- **`0x09` (Reset ASIC)**: Performs a warm reset of the scanner microcontroller.
+Command packets and responses follow the RtScan framing implemented in `scanner/ricoh_protocol.c` (see [`docs/protocols/RTSCAN.md`](docs/protocols/RTSCAN.md)):
+- `0x01` (`RICOH_OP_GET_STATUS`): queries device readiness (1–8 byte reply).
+- `0x02` (`RICOH_OP_GET_PARAMETER`): reads the 36-byte scanner capability block.
+- `0x03` (`RICOH_OP_SET_PARAMETER`): configures DPI, mode, and scan bounds.
+- `0x04` (`RICOH_OP_START_SCAN`): starts flatbed acquisition; image bytes stream on bulk IN endpoint `0x82`.
+- `0x05` (`RICOH_OP_STOP_SCAN`): stops acquisition on completion or abort.
+- `0x09` (`RICOH_OP_SET_LUT`): uploads 3 x 1024-byte calibration lookup tables (write-only).
 
 ### 5.3 Sensor Decoding & Image Processing
 The raw pixel data received from the optical sensor requires real-time transformation:
@@ -434,7 +402,7 @@ sequenceDiagram
 ```
 
 ### 6.3 Persistent mDNS Discovery Daemon
-The script [enable_network_printing.sh](file:///Users/ashish/git/Ricoh-SP200-Linux/enable_network_printing.sh) registers a persistent background daemon:
+The script [enable_network_printing.sh](enable_network_printing.sh) registers a persistent background daemon:
 - **macOS LaunchAgent**: Installed to `~/Library/LaunchAgents/com.ricoh.airprint.plist`. Runs `/usr/bin/dns-sd` continuously, surviving reboots and terminal exits.
 - **Linux Avahi Service**: Installed to `/etc/avahi/services/ricoh-airprint.service`.
 
@@ -503,25 +471,21 @@ On Linux, filters and PPDs adhere to the Filesystem Hierarchy Standard (FHS):
 
 ## 9. Quality Assurance, Test Suite & CI/CD
 
-### 9.1 Testing Architecture
-The codebase includes an automated test framework:
+### 9.1 Test Suite Layout
 
-```
-tests/
-├── generate_test_raster.c      # Synthetic CUPS raster stream generator (10 scenarios)
-├── test_mocks.c                # Mock allocator & system time override
-├── test_unit_ddst.c            # Unit tests for rastertoricohddst (error injection & logic)
-├── test_unit_jbig.c            # Unit tests for rastertoricohjbig
-├── test_unit_gdi.c             # Unit tests for rastertoricohgdi & binary framing
-├── test_unit_gdi_helpers.c     # Unit tests for GDI JBIG & stripe padding
-├── scanner/                    # Unit tests for scanner protocol & mock runtime
-│   ├── test_ricoh_protocol.c   # Frame encoding & XOR checksum validation
-│   ├── test_ricoh_image.c      # Sensor row inversion & LUT calibration
-│   └── test_ricoh_runtime.c    # Mock USB state machine & error conditions
-├── test_network_printing.sh    # End-to-end IPP, AirPrint, and queue policy tests
-├── test_os_compatibility.sh    # Multi-OS runtime environment & shell validation
-└── run_coverage.sh             # gcov line coverage harness (enforces >= 95%)
-```
+| Path | Purpose |
+| --- | --- |
+| `tests/generate_test_raster.c` | Synthetic CUPS raster generator (10 scenarios) |
+| `tests/test_mocks.c` | Mock allocator and time overrides |
+| `tests/test_unit_ddst.c`, `tests/test_unit_jbig.c`, `tests/test_unit_lhpl.c` | Filter unit and error-injection tests |
+| `tests/test_unit_gdi.c`, `tests/test_unit_gdi_jbig.c` | Binary GDI framing and JBIG helper tests |
+| `tests/scanner/test_ricoh_{scanner,protocol,runtime,image}.c` | Scanner protocol, image transform, and mock runtime tests |
+| `tests/unit/test_core_platform.c`, `tests/unit/test_ricohwire.c` | Shared raster, job FSM, mock transport, and quirks tests |
+| `tests/fuzz/fuzz_parsers.c` | Deterministic parser stress harness (ASan/UBSan) |
+| `tests/test_registry.py`, `tests/test_golden_fixtures.py` | Registry schema and golden `.prn` checks |
+| `tests/test_web_security.py`, `tests/test_tools.py`, `tests/test_driverctl.py` | Web UI security, toolkit, and `driverctl` tests |
+| `tests/test_network_printing.sh`, `tests/test_os_compatibility.sh` | IPP/AirPrint and multi-OS portability suites |
+| `tests/run_coverage.sh`, `tests/run_sanitizers.sh` | `gcov` coverage gate (>= 95%) and ASan/UBSan runner |
 
 ### 9.2 Test Execution Commands
 - **Unit & Coverage Suite**:
@@ -556,8 +520,8 @@ Every commit and pull request triggers `.github/workflows/ci.yml` across:
 - `macos-latest`
 
 Steps executed in CI:
-1. PPD validation via `cupstestppd -W filters` across all PPD profiles including `ricoh-sp210su.ppd`.
-2. Shell syntax verification via `bash -n` across all installer and utility scripts.
-3. Test suite execution: `make test-gdi`, `make test-scanner`, and `make test-coverage` with `gcov` line coverage assertion (≥ 95%).
-4. Strict compilation check (`CFLAGS="-O2 -Wall -Wextra -Werror"`).
-5. Native installer package generation (`.pkg` on macOS, `.deb` on Linux, release `.tar.gz`).
+1. PPD validation via `cupstestppd -W filters ppd/*.ppd`.
+2. Shell syntax checks (`bash -n`), `shellcheck --severity=error`, and `/usr/bin/python3 -m flake8` (Ubuntu).
+3. `make test-gdi`, `make test-scanner`, `make test-registry`, `make test-golden`, `make test-core`, `make test-tools`, `make test-driverctl`, `make test-sanitizers` (Linux), `make test-coverage` (>= 95% line coverage), and `make test-os`.
+4. Hardened build (`CFLAGS="-O2 -Wall -Wextra -Wformat=2 -Werror=format-security -fstack-protector-strong -Werror"`).
+5. Native package generation (`.pkg` on macOS, `.deb` on Linux, release `.tar.gz`).

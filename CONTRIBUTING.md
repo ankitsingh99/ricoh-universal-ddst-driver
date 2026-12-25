@@ -4,15 +4,7 @@ Thank you for your interest in improving the Ricoh Universal DDST/GDI/LHPL CUPS 
 
 ---
 
-> [!IMPORTANT]
-> **Hardware Testing & Model Support Status**
-> - **Tested Hardware (Printing)**: Physically tested and verified on **Ricoh SP 150 / SP 150SU** (`@maxrys`), **Ricoh SP 200** (macOS Apple Silicon & Linux), **Ricoh SP 203SFNw** (macOS USB, `@o-sokhan`), and **Lenovo LJ2268** (macOS Apple Silicon ARM64 `@glamic`; Linux Ubuntu 26.04 x86_64 `@keithubyte`).
-> - **Extrapolated Support**: Support for other models (SP 100, SP 110/111/112, SP 210/210SU, SP 230, SP 310 series, and remaining OEM clones) as well as the `ricoh-scan` USB scanner subsystem (`05ca:044f`, `05ca:042c`, `05ca:0448`) has been **extrapolated** from DDST, Binary GDI, LHPL, and RtScan protocol specifications and reverse-engineered packet captures, and has **not yet been physically tested on those models** by the maintainer.
-> - **Open a Discussion for Issues & Compatibility**: If you encounter errors, unexpected behavior, or want to report successful testing on other models, please [**Open a Discussion on GitHub**](https://github.com/ankitsingh99/ricoh-universal-ddst-driver/discussions).
-> - **Contributions Welcome**: Community contributions (testing feedback, bug fixes, USB captures, and documentation) are warmly welcomed!
-
-> [!NOTE]
-> **AI Usage Notice**: This project utilized Artificial Intelligence (AI) assistance for protocol analysis, codebase modernization, and multi-model feature extrapolation.
+Physical printing has been verified on Ricoh SP 150 / SP 150SU (`@maxrys`), Ricoh SP 200 (macOS Apple Silicon and Linux), Ricoh SP 203SFNw (macOS USB, `@o-sokhan`), and Lenovo LJ2268 (macOS ARM64 `@glamic`; Ubuntu 26.04 x86_64 `@keithubyte`). Other listed models (including SP 100, SP 110/111/112, SP 210/210SU, SP 230, SP 310, SP C240SF, and `ricoh-scan`) are extrapolated from protocol specifications and mock tests and still need hardware reports. Share test results and logs in [GitHub Discussions](https://github.com/ankitsingh99/ricoh-universal-ddst-driver/discussions).
 
 ---
 
