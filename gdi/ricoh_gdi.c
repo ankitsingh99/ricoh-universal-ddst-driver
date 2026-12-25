@@ -126,3 +126,120 @@ int ricoh_gdi_make_band(uint8_t out[RICOH_GDI_BAND_SIZE],
     put_be16(out + 26, p->line_count);
     return 1;
 }
+
+int ricoh_gdi_pack_timestamp(uint8_t out[4], int year, int month, int day,
+                             int hour, int minute, int second)
+{
+    uint16_t date_word;
+    uint16_t time_word;
+
+    if (!out || year < 1980 || year > 2107 || month < 1 || month > 12 ||
+        day < 1 || day > 31 || hour < 0 || hour > 23 ||
+        minute < 0 || minute > 59 || second < 0 || second > 59)
+        return 0;
+
+    /* SP C240SF truncates minute to 5 bits (mod 32) in the 16-bit time word. */
+    date_word = (uint16_t)(((unsigned)day << 11) |
+                           ((unsigned)month << 7) |
+                           (unsigned)(year - 1980));
+    time_word = (uint16_t)(((unsigned)second << 10) |
+                           (((unsigned)minute & 0x1fu) << 5) |
+                           (unsigned)hour);
+    put_be16(out, date_word);
+    put_be16(out + 2, time_word);
+    return 1;
+}
+
+int ricoh_c240_make_job(uint8_t out[RICOH_GDI_JOB_SIZE],
+                        const ricoh_c240_job_params *p)
+{
+    size_t title_len;
+
+    if (!out || !p || p->copies == 0 || !p->title ||
+        (p->gradation != RICOH_C240_GRADATION_SPEED &&
+         p->gradation != RICOH_C240_GRADATION_STANDARD &&
+         p->gradation != RICOH_C240_GRADATION_FINE))
+        return 0;
+
+    memset(out, 0, RICOH_GDI_JOB_SIZE);
+    memcpy(out, "GDIJ", 4);
+    put_be32(out + 4, RICOH_GDI_JOB_SIZE);
+    put_be16(out + 8, 1);
+    put_be16(out + 10, p->copies);
+    out[12] = p->economy_color != 0;
+    out[16] = p->duplex ? RICOH_C240_GDIJ_DUPLEX_FLAG : 0;
+    put_be16(out + 18, RICOH_GDI_SETUP_SIZE);
+    memcpy(out + 20, p->timestamp, 4);
+    out[24] = p->color != 0;
+    out[32] = 1;
+    out[33] = p->gradation;
+    out[35] = 2;
+    title_len = strlen(p->title);
+    if (title_len > RICOH_GDI_JOB_SIZE - 57)
+        title_len = RICOH_GDI_JOB_SIZE - 57;
+    memcpy(out + 56, p->title, title_len);
+    return 1;
+}
+
+void ricoh_c240_make_setup(uint8_t out[RICOH_GDI_SETUP_SIZE],
+                           int enable_k, int enable_c,
+                           int enable_m, int enable_y)
+{
+    ricoh_gdi_make_setup(out);
+    /* GJET +0x94..+0x97 holds the 4-byte enable mask in K, C, M, Y order. */
+    out[0x94] = enable_k != 0;
+    out[0x95] = enable_c != 0;
+    out[0x96] = enable_m != 0;
+    out[0x97] = enable_y != 0;
+}
+
+int ricoh_c240_make_page(uint8_t out[RICOH_GDI_PAGE_SIZE],
+                         const ricoh_c240_page_params *p)
+{
+    if (!out || !p || p->width_pixels == 0 || p->height_pixels == 0 ||
+        p->band_count == 0)
+        return 0;
+
+    memset(out, 0, RICOH_GDI_PAGE_SIZE);
+    memcpy(out, "GDIP", 4);
+    put_be32(out + 4, RICOH_GDI_PAGE_SIZE);
+    out[8] = p->paper;
+    out[9] = p->tray;
+    out[10] = p->media;
+    put_be16(out + 12, p->width_pixels);
+    put_be16(out + 14, p->height_pixels);
+    for (size_t off = 16; off < 32; off += 2)
+        put_be16(out + off, RICOH_C240_GDIP_DEFAULT_MARGIN);
+    out[32] = 1;
+    out[33] = p->page_flags ? p->page_flags : RICOH_C240_PAGE_SIMPLEX;
+    put_be16(out + 34, p->page_number);
+    put_be16(out + 54, p->band_count);
+    put_be32(out + 56, p->paper_width_um);
+    put_be32(out + 60, p->paper_height_um);
+    return 1;
+}
+
+int ricoh_c240_make_band_kcmy(uint8_t out[RICOH_GDI_BAND_SIZE],
+                              const ricoh_c240_band_params *p)
+{
+    uint32_t flags = 0;
+
+    if (!out || !p || p->band_count == 0 || p->band_index >= p->band_count ||
+        p->width_pixels == 0 || p->line_count == 0 ||
+        p->line_count > RICOH_C240_MAX_BAND_LINES)
+        return 0;
+
+    if (p->band_index == 0)
+        flags |= RICOH_GDI_BAND_FIRST;
+    if (p->band_index + 1 == p->band_count)
+        flags |= RICOH_GDI_BAND_LAST;
+
+    memset(out, 0, RICOH_GDI_BAND_SIZE);
+    memcpy(out, "GDIB", 4);
+    put_be32(out + 4, flags);
+    for (size_t i = 0; i < 4; ++i)
+        put_be32(out + 8 + i * 4, p->plane_lengths[i]);
+    put_be16(out + 24, p->width_pixels);
+    put_be16(out + 26, p->line_count);
+    return 1;
+}

@@ -185,6 +185,92 @@ static void test_malformed_parameters(void)
     assert(!ricoh_gdi_make_band(out, &band));
 }
 
+static void test_c240_helpers(void)
+{
+    uint8_t ts[4];
+    uint8_t job[RICOH_GDI_JOB_SIZE];
+    uint8_t setup[RICOH_GDI_SETUP_SIZE];
+    uint8_t page[RICOH_GDI_PAGE_SIZE];
+    uint8_t band[RICOH_GDI_BAND_SIZE];
+
+    /* Known capture vectors from Issue #10 */
+    assert(ricoh_gdi_pack_timestamp(ts, 2026, 12, 24, 15, 40, 37));
+    assert(ts[0] == 0xc6 && ts[1] == 0x2e && ts[2] == 0x95 && ts[3] == 0x0f);
+    assert(ricoh_gdi_pack_timestamp(ts, 2026, 12, 23, 20, 38, 7));
+    assert(ts[0] == 0xbe && ts[1] == 0x2e && ts[2] == 0x1c && ts[3] == 0xd4);
+    assert(ricoh_gdi_pack_timestamp(ts, 2026, 12, 24, 12, 15, 20));
+    assert(ts[0] == 0xc6 && ts[1] == 0x2e && ts[2] == 0x51 && ts[3] == 0xec);
+    assert(!ricoh_gdi_pack_timestamp(ts, 1979, 12, 24, 0, 0, 0));
+    assert(!ricoh_gdi_pack_timestamp(ts, 2026, 13, 1, 0, 0, 0));
+
+    ricoh_c240_job_params jp = {
+        .copies = 456,
+        .economy_color = 1,
+        .duplex = 1,
+        .color = 1,
+        .gradation = RICOH_C240_GRADATION_FINE,
+        .timestamp = { 0xc6, 0x2e, 0x51, 0xec },
+        .title = "c240-test",
+    };
+    assert(ricoh_c240_make_job(job, &jp));
+    assert(memcmp(job, "GDIJ", 4) == 0);
+    assert(be16(job + 8) == 1);
+    assert(be16(job + 10) == 456);
+    assert(job[12] == 1);
+    assert(job[16] == RICOH_C240_GDIJ_DUPLEX_FLAG);
+    assert(be16(job + 18) == RICOH_GDI_SETUP_SIZE);
+    assert(memcmp(job + 20, jp.timestamp, 4) == 0);
+    assert(job[24] == 1);
+    assert(job[32] == 1 && job[33] == 3 && job[35] == 2);
+    assert(memcmp(job + 56, "c240-test", 9) == 0);
+    jp.gradation = 2; /* invalid gradation value */
+    assert(!ricoh_c240_make_job(job, &jp));
+
+    ricoh_c240_make_setup(setup, 1, 0, 1, 0);
+    assert(memcmp(setup, "GJET", 4) == 0);
+    assert(setup[0x94] == 1 && setup[0x95] == 0 && setup[0x96] == 1 && setup[0x97] == 0);
+
+    ricoh_c240_page_params pp = {
+        .paper = RICOH_PAPER_LETTER,
+        .tray = RICOH_TRAY_MANUAL,
+        .media = RICOH_C240_MEDIA_PLAIN,
+        .width_pixels = 9856,
+        .height_pixels = 6402,
+        .page_flags = RICOH_C240_PAGE_BACK,
+        .page_number = 2,
+        .band_count = 25,
+        .paper_width_um = 215900,
+        .paper_height_um = 279400,
+    };
+    assert(ricoh_c240_make_page(page, &pp));
+    assert(page[8] == RICOH_PAPER_LETTER);
+    assert(page[9] == RICOH_TRAY_MANUAL);
+    assert(page[10] == 15);
+    assert(RICOH_C240_MEDIA_MIDDLE_THICK == 1 && RICOH_C240_MEDIA_THIN == 18);
+    for (size_t off = 16; off < 32; off += 2)
+        assert(be16(page + off) == 0x0064);
+    assert(page[32] == 1 && page[33] == RICOH_C240_PAGE_BACK);
+    assert(be16(page + 34) == 2 && be16(page + 54) == 25);
+
+    /* Letter final band has bh=258 (256 + 2 remainder pad) */
+    ricoh_c240_band_params bp = {
+        .plane_lengths = { 56, 22040, 46392, 32568 },
+        .width_pixels = 9856,
+        .line_count = RICOH_C240_MAX_BAND_LINES,
+        .band_index = 24,
+        .band_count = 25,
+    };
+    assert(ricoh_c240_make_band_kcmy(band, &bp));
+    assert(be32(band + 4) == RICOH_GDI_BAND_LAST);
+    assert(be32(band + 8) == 56);
+    assert(be32(band + 12) == 22040);
+    assert(be32(band + 16) == 46392);
+    assert(be32(band + 20) == 32568);
+    assert(be16(band + 24) == 9856 && be16(band + 26) == 258);
+    bp.line_count = RICOH_C240_MAX_BAND_LINES + 1;
+    assert(!ricoh_c240_make_band_kcmy(band, &bp));
+}
+
 int main(void)
 {
     test_job_records();
@@ -192,6 +278,7 @@ int main(void)
     test_page_record_and_endian();
     test_band_flags();
     test_malformed_parameters();
+    test_c240_helpers();
     puts("ricoh_gdi tests passed");
     return 0;
 }
