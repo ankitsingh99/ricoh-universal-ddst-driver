@@ -282,4 +282,4 @@ Pushing a version tag (for example `git tag v0.3.0 && git push origin v0.3.0`) r
 
 ## Contributing & License
 
-Hardware reports, packet captures, bug fixes, and pull requests are welcome; see [`CONTRIBUTING.md`](CONTRIBUTING.md). Licensed under the [MIT License](LICENSE).
+Hardware reports, packet captures, bug fixes, and pull requests are welcome; see [`CONTRIBUTING.md`](CONTRIBUTING.md). Parts of this repository's protocol research, code refactoring, and documentation were drafted with AI assistance and reviewed against captures and tests. Licensed under the [MIT License](LICENSE).

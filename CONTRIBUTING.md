@@ -4,7 +4,7 @@ Thank you for your interest in improving the Ricoh Universal DDST/GDI/LHPL CUPS 
 
 ---
 
-Physical printing has been verified on Ricoh SP 150 / SP 150SU (`@maxrys`), Ricoh SP 200 (macOS Apple Silicon and Linux), Ricoh SP 203SFNw (macOS USB, `@o-sokhan`), and Lenovo LJ2268 (macOS ARM64 `@glamic`; Ubuntu 26.04 x86_64 `@keithubyte`). Other listed models (including SP 100, SP 110/111/112, SP 210/210SU, SP 230, SP 310, SP C240SF, and `ricoh-scan`) are extrapolated from protocol specifications and mock tests and still need hardware reports. Share test results and logs in [GitHub Discussions](https://github.com/ankitsingh99/ricoh-universal-ddst-driver/discussions).
+Physical printing has been verified on Ricoh SP 150 / SP 150SU (`@maxrys`), Ricoh SP 200 (macOS Apple Silicon and Linux), Ricoh SP 203SFNw (macOS USB, `@o-sokhan`), and Lenovo LJ2268 (macOS ARM64 `@glamic`; Ubuntu 26.04 x86_64 `@keithubyte`). Other listed models (including SP 100, SP 110/111/112, SP 210/210SU, SP 230, SP 310, SP C240SF, and `ricoh-scan`) are extrapolated from protocol specifications and mock tests and still need hardware reports. Share test results and logs in [GitHub Discussions](https://github.com/ankitsingh99/ricoh-universal-ddst-driver/discussions). Parts of this repository were drafted with AI assistance and reviewed against captures and tests.
 
 ---
 

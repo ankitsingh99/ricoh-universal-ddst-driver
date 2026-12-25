@@ -23,6 +23,8 @@ This project is maintained by the open-source printing community.
 - **Maxim ([@maxrys](https://github.com/maxrys))**: For the Ricoh SP 150SU compatibility report and official macOS `.app` filter workaround.
 - **The OpenPrinting & CUPS Project**: For maintaining the Linux and macOS standard printing stacks and documentation.
 
+Parts of the protocol research, refactoring, and documentation in this repository were drafted with AI assistance and reviewed before release.
+
 ---
 
 ## Hardware Testing Scope
